@@ -127,7 +127,16 @@ html[data-theme="dark"]{color-scheme:dark}
 /* ---------- base type ---------- */
 html{font-size:16px;-webkit-text-size-adjust:100%}
 @media (min-width:700px){html{font-size:17px}}
-body{background:var(--page);color:var(--text);font:400 1rem/1.5 var(--sans);text-rendering:optimizeLegibility;overflow-x:hidden}
+/* Page background = the top bar yellow, day and night (Safari 26 rule, as duck_station base.css).
+ * Safari 26 ignores <meta name="theme-color"> and paints its toolbar from the page background
+ * (body, else html), unless a fixed or sticky element touches the top edge. So html and body
+ * are yellow; the top overscroll shows it too. .container paints the page colour over it and
+ * fills at least one screen; the footer paints grey below itself (box-shadow, see footer). */
+html,body{background:var(--yellow)}
+body{color:var(--text);font:400 1rem/1.5 var(--sans);text-rendering:optimizeLegibility;overflow-x:hidden}
+.container{background:var(--page);display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.container>*{flex:none}
+.container>.footer{flex:1 0 auto}
 button,input,select{font-family:var(--sans)}
 .kpi-value,.row-value,.row-pct,.legend-num,.map-tooltip .tt-stats,.freshness,.topbar-site,.recharts-text,
 .custom-range input,[style*="JetBrains Mono"]{font-family:var(--mono) !important;font-variant-numeric:tabular-nums lining-nums}
@@ -262,6 +271,9 @@ a:hover{color:inherit;text-decoration-thickness:3px}
 /* ---------- footer: grey band, navy top line, not fixed ---------- */
 .footer{margin:0;background:var(--foot);color:var(--text);border-top:1px solid var(--foot-line);font-size:.88rem;
   padding:1.5rem max(var(--pad),env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 12px) max(var(--pad),env(safe-area-inset-left))}
+/* the grey continues one screen below the footer: the bottom overscroll and the strip under
+   Safari's floating toolbar stay grey, never yellow. A shadow adds no scroll height. */
+.container>.footer{box-shadow:0 100vh 0 100vh var(--foot) !important}
 .footer .heart{color:var(--text)}
 
 /* ---------- dead paths in the public build (connect screen, demo banner): flat ---------- */
