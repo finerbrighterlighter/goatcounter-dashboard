@@ -1,0 +1,273 @@
+/* Metro theme (wiki Personal/Design_Metro.md), since 2026-12-04; replaces the Editorial theme.
+ * Loaded after the upstream <style> block, so it overrides it by order. The upstream variable
+ * names stay, so the JSX needs no colour edits: each tile re-sets the same variables, and the
+ * Recharts SVG (fill="var(--chart-n)", stroke="var(--accent)") follows the tile it sits in.
+ * Flat colour tiles that touch (no gaps, rounding, shadows or fade-ins), a yellow top bar,
+ * red only as a signal, no green. Atkinson Hyperlegible Next for text, Mono for numbers.
+ * Day is the default and ignores the OS; night is opt-in (theme word, or ?theme=dark).
+ * Same decisions as Glance and the usage dashboard. Plan:
+ * ~/Sandbox/goatcounter-dashboard/docs/2026-12-04-metro-plan.md */
+
+/* ---------- fonts (self-hosted, SIL Open Font License; see fonts/README.md) ---------- */
+@font-face{font-family:"Atkinson Hyperlegible Next";font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/AtkinsonHyperlegibleNext.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-style:italic;font-weight:200 800;font-display:swap;src:url(fonts/AtkinsonHyperlegibleNext-Italic.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible Mono";font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/AtkinsonHyperlegibleMono.woff2) format("woff2")}
+
+/* ---------- page tokens: day = white tile values on a white page ---------- */
+:root,:root[data-theme="light"]{
+  --navy:#00205B; --yellow:#FFDC00; --red:#BA0C2F; --grey:#F2F2F2;
+  --sans:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace;
+  --pad:clamp(16px,2.2vw,32px);
+  --page:#FFFFFF; --foot:#F2F2F2; --foot-line:#00205B;
+  --bg:#FFFFFF; --bg-surface:#FFFFFF; --bg-surface-2:#EEF1F6; --border:#B3BCCD;
+  --text:#00205B; --text-secondary:#3C5481; --text-muted:#3C5481;
+  --accent:#00205B; --accent-hover:#4A78C2; --accent-dim:#EEF1F6; --success:#00205B; --danger:#BA0C2F; --ring:#00205B;
+  --chart-1:#00205B; --chart-2:#7E8698; --chart-3:#2F5AA8; --chart-4:#4A78C2; --chart-5:#3A4256; --chart-6:#6B7385;
+  --shadow:none; --shadow-lg:none; --skeleton-base:#EEF1F6; --skeleton-shine:#EEF1F6;
+}
+:root[data-theme="dark"]{
+  --page:#0B0E14; --foot:#262B36; --foot-line:#4E5566;
+  --bg:#171B24; --bg-surface:#171B24; --bg-surface-2:#232836; --border:#4E5566;
+  --text:#FFFFFF; --text-secondary:#BFC5D0; --text-muted:#BFC5D0;
+  --accent:#FFDC00; --accent-hover:#FFFFFF; --accent-dim:#232836; --success:#FFDC00; --danger:#FF8A9B; --ring:#FFDC00;
+  --chart-1:#FFDC00; --chart-2:#7C8496; --chart-3:#FFFFFF; --chart-4:#8FB3FF; --chart-5:#6F94DC; --chart-6:#737B8C;
+  --skeleton-base:#232836; --skeleton-shine:#232836;
+}
+html{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+
+/* ---------- tiles: colour comes from the grid position only ----------
+ * Sections: 1 KPIs, 2 traffic, 3 top pages + languages, 4 donuts, 5 countries, 6 campaigns.
+ * Skeleton and error cards sit in the same slots, so they take the same colour.
+ *   1: navy white light navy | 2: yellow | 3: light navy | 4: white navy light | 5: yellow | 6: white
+ * Row 1 has no yellow, because the yellow top bar touches it. */
+
+/* white tile (day) */
+.container>section:nth-of-type(1)>:nth-child(2),
+.container>section:nth-of-type(4)>:nth-child(1),
+.container>section:nth-of-type(6) .card,
+.menu{
+  --bg:#FFFFFF; --bg-surface:#FFFFFF; --bg-surface-2:#EEF1F6; --border:#B3BCCD;
+  --text:#00205B; --text-secondary:#3C5481; --text-muted:#3C5481;
+  --accent:#00205B; --accent-hover:#4A78C2; --accent-dim:#EEF1F6; --success:#00205B; --danger:#BA0C2F; --ring:#00205B;
+  --chart-1:#00205B; --chart-2:#7E8698; --chart-3:#2F5AA8; --chart-4:#4A78C2; --chart-5:#3A4256; --chart-6:#6B7385;
+  --skeleton-base:#EEF1F6; --skeleton-shine:#EEF1F6;
+}
+/* light tile (day) */
+.container>section:nth-of-type(1)>:nth-child(3),
+.container>section:nth-of-type(3)>:nth-child(1),
+.container>section:nth-of-type(4)>:nth-child(3){
+  --bg:#F2F2F2; --bg-surface:#F2F2F2; --bg-surface-2:#E1E5EE; --border:#B3BCCD;
+  --text:#00205B; --text-secondary:#3C5481; --text-muted:#3C5481;
+  --accent:#00205B; --accent-hover:#4A78C2; --accent-dim:#E1E5EE; --success:#00205B; --danger:#BA0C2F; --ring:#00205B;
+  --chart-1:#00205B; --chart-2:#7E8698; --chart-3:#2F5AA8; --chart-4:#4A78C2; --chart-5:#3A4256; --chart-6:#6B7385;
+  --skeleton-base:#E1E5EE; --skeleton-shine:#E1E5EE;
+}
+/* night: white and light tiles turn charcoal; navy and yellow stay */
+:root[data-theme="dark"] :is(
+  .container>section:nth-of-type(1)>:nth-child(2),
+  .container>section:nth-of-type(4)>:nth-child(1),
+  .container>section:nth-of-type(6) .card,
+  .menu){
+  --bg:#171B24; --bg-surface:#171B24; --bg-surface-2:#232836; --accent-dim:#232836; --skeleton-base:#232836; --skeleton-shine:#232836;
+}
+:root[data-theme="dark"] :is(
+  .container>section:nth-of-type(1)>:nth-child(3),
+  .container>section:nth-of-type(3)>:nth-child(1),
+  .container>section:nth-of-type(4)>:nth-child(3)){
+  --bg:#262B36; --bg-surface:#262B36; --bg-surface-2:#313745; --accent-dim:#333A48; --skeleton-base:#333A48; --skeleton-shine:#333A48;
+}
+:root[data-theme="dark"] :is(
+  .container>section:nth-of-type(1)>:nth-child(2),
+  .container>section:nth-of-type(4)>:nth-child(1),
+  .container>section:nth-of-type(6) .card,
+  .menu,
+  .container>section:nth-of-type(1)>:nth-child(3),
+  .container>section:nth-of-type(3)>:nth-child(1),
+  .container>section:nth-of-type(4)>:nth-child(3)){
+  --border:#4E5566; --text:#FFFFFF; --text-secondary:#BFC5D0; --text-muted:#BFC5D0;
+  --accent:#FFDC00; --accent-hover:#FFFFFF; --success:#FFDC00; --danger:#FF8A9B; --ring:#FFDC00;
+  --chart-1:#FFDC00; --chart-2:#7C8496; --chart-3:#FFFFFF; --chart-4:#8FB3FF; --chart-5:#6F94DC; --chart-6:#737B8C;
+}
+/* navy tile (day and night) */
+.container>section:nth-of-type(1)>:nth-child(1),
+.container>section:nth-of-type(1)>:nth-child(4),
+.container>section:nth-of-type(3)>:nth-child(2),
+.container>section:nth-of-type(4)>:nth-child(2){
+  --bg:#00205B; --bg-surface:#00205B; --bg-surface-2:#1A3A75; --border:#5A6E96;
+  --text:#FFFFFF; --text-secondary:#BFC7D6; --text-muted:#BFC7D6;
+  --accent:#FFDC00; --accent-hover:#FFFFFF; --accent-dim:#1A3A75; --success:#FFDC00; --danger:#FF8A9B; --ring:#FFDC00;
+  --chart-1:#FFDC00; --chart-2:#5F7FC0; --chart-3:#FFFFFF; --chart-4:#8FB3FF; --chart-5:#8A90A0; --chart-6:#5A6E96;
+  --skeleton-base:#1A3A75; --skeleton-shine:#1A3A75;
+}
+/* yellow tile (day and night); also the top bar */
+.container>section:nth-of-type(2)>*,
+.container>section:nth-of-type(5)>*,
+.topbar{
+  --bg:#FFDC00; --bg-surface:#FFDC00; --bg-surface-2:#EBC800; --border:#B39A00;
+  --text:#00205B; --text-secondary:#33405E; --text-muted:#33405E;
+  --accent:#00205B; --accent-hover:#FFFFFF; --accent-dim:#EBC800; --success:#00205B; --danger:#BA0C2F; --ring:#00205B;
+  --chart-1:#00205B; --chart-2:#33405E; --chart-3:#00205B; --chart-4:#33405E; --chart-5:#00205B; --chart-6:#33405E;
+  --skeleton-base:#EBC800; --skeleton-shine:#EBC800;
+  /* map tiers, most visitors = 3 (11.41, 5.58, 3.51 : 1 on yellow); the map sits only here */
+  --map-3:#00205B; --map-2:#3C5481; --map-1:#6B7385;
+}
+/* Countries: the map hover outline must show on yellow */
+.container>section:nth-of-type(5)>*{--accent-hover:#00205B}
+
+/* ---------- standing rule: square, flat, no motion ---------- */
+*,*::before,*::after{border-radius:0 !important;box-shadow:none !important;text-transform:none !important;transition:none !important}
+.fade-in,.menu,.ref-panel,.map-tooltip,.connect-card,.connect-logo,.sk,.freshness.loading::before{animation:none !important}
+.connect-wrap{background:var(--page)}
+
+/* ---------- base type ---------- */
+html{font-size:16px;-webkit-text-size-adjust:100%}
+@media (min-width:700px){html{font-size:17px}}
+body{background:var(--page);color:var(--text);font:400 1rem/1.5 var(--sans);text-rendering:optimizeLegibility;overflow-x:hidden}
+button,input,select{font-family:var(--sans)}
+.kpi-value,.row-value,.row-pct,.legend-num,.map-tooltip .tt-stats,.freshness,.topbar-site,.recharts-text,
+.custom-range input,[style*="JetBrains Mono"]{font-family:var(--mono) !important;font-variant-numeric:tabular-nums lining-nums}
+h1,h3{font-weight:800}
+::selection{background:var(--yellow);color:var(--navy)}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:.2em}
+a:hover{color:inherit;text-decoration-thickness:3px}
+:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+
+/* ---------- board: full bleed, tiles touch ---------- */
+.container{max-width:none;margin:0;padding:0}
+.container>section,.container>.error-banner{margin:0 !important}
+.grid{gap:0}
+.grid>*{min-width:0}
+.grid-7-3{align-items:stretch}
+.card{background:var(--bg-surface);color:var(--text);border:0;padding:var(--pad);min-width:0}
+.card-hover:hover{border:0;transform:none}
+.card-header{margin-bottom:1rem}
+.card-title{font-size:1.25rem;font-weight:800;line-height:1.2;color:var(--text)}
+.card-subtitle{font-size:.85rem;color:var(--text-secondary)}
+/* edge tiles keep clear of notches */
+.container>section>.card,.container>section>.grid>:first-child,.container>section .grid>:first-child{padding-left:max(var(--pad),env(safe-area-inset-left))}
+.container>section>.card,.container>section>.grid>:last-child,.container>section .grid>:last-child{padding-right:max(var(--pad),env(safe-area-inset-right))}
+
+/* tablet (761-1024 px): KPIs 2x2; Devices spans the donut row (no hole) */
+@media (max-width:1024px){
+  .container .grid-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .container .grid-3>:nth-child(3){grid-column:1/-1}
+}
+/* phone (760 px and below, Metro's breakpoint): KPIs stay 2x2, the rest one column */
+@media (max-width:760px){
+  .container .grid-7-3,.container .grid-3,.container .grid-2{grid-template-columns:minmax(0,1fr)}
+  .container .grid-3>:nth-child(3){grid-column:auto}
+  .container .grid-7-3>*,.container .grid-3>*{padding-left:max(var(--pad),env(safe-area-inset-left));padding-right:max(var(--pad),env(safe-area-inset-right))}
+}
+
+/* ---------- top bar: the yellow band ---------- */
+.topbar{background:var(--yellow);color:var(--navy);margin:0;gap:.25rem 1.5rem;
+  padding:max(.5rem,env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) .5rem max(var(--pad),env(safe-area-inset-left))}
+.topbar-logo{width:32px;height:32px;display:block;flex:none}
+.topbar-title{font-size:1.35rem;font-weight:800;color:var(--navy)}
+.topbar-site{font-size:.8rem;color:var(--text-secondary)}
+.topbar-actions{gap:.25rem 1rem}
+.seg{background:none;border:0;padding:0;gap:0;flex-wrap:wrap}
+.seg button{min-height:44px;min-width:44px;padding:0 .55rem;font-size:.95rem;font-weight:700;color:var(--navy);background:none;border-bottom:3px solid transparent}
+.seg button:hover{color:var(--navy);border-bottom-color:rgba(0,32,91,.35)}
+.seg button.active{background:none;color:var(--navy);border-bottom-color:var(--red)}
+.btn-icon{width:auto;min-width:44px;height:44px;padding:0 .4rem;background:none;border:0;color:var(--navy);font-size:1.1rem}
+.btn-icon:hover{color:var(--navy);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.35em}
+.btn-icon.theme-toggle{font:700 .95rem var(--sans)}
+.freshness{color:var(--text-secondary);font-size:.78rem;padding:0}
+.freshness.loading{color:var(--navy)}
+.freshness.loading::before{border-radius:50% !important;background:var(--navy)}
+.custom-range input{background:#FFFFFF;color:var(--navy);border:1px solid var(--navy);min-height:44px}
+.custom-range input[aria-invalid="true"]{border:2px solid var(--red)}
+.custom-range .sep{color:var(--navy)}
+.menu{background:var(--bg-surface);color:var(--text);border:1px solid var(--text) !important;min-width:12rem}
+.menu button{min-height:44px;color:var(--text)}
+.menu button:hover{background:var(--accent-dim)}
+@media (max-width:760px){
+  .topbar{align-items:flex-start}
+  .topbar-actions{width:100%;justify-content:space-between}
+  .seg{flex:1 1 100%;justify-content:space-between;margin:0 -.55rem}
+}
+
+/* ---------- signals ---------- */
+.error-banner{background:var(--foot);color:var(--text);border:0;border-top:3px solid var(--red);border-bottom:1px solid var(--foot-line);font-size:.9rem;
+  padding:.7rem max(var(--pad),env(safe-area-inset-right)) .7rem max(var(--pad),env(safe-area-inset-left))}
+:root[data-theme="dark"] .error-banner{border-top-color:#FF8A9B}
+.card-error-row{color:var(--text-muted);padding:2rem 0}
+.card-error-row>span{color:var(--danger);font-weight:700}
+.retry-btn{background:none;border:0;padding:0 .4rem;min-height:44px;color:var(--text);font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:.3em}
+.retry-btn:hover{background:none;text-decoration-thickness:3px}
+.empty-state{color:var(--text-muted)}
+
+/* ---------- KPI tiles ---------- */
+.kpi-label{font-size:.95rem;font-weight:700;letter-spacing:0;color:var(--text)}
+.kpi-value{font-size:clamp(2rem,3.4vw,3rem);font-weight:700;letter-spacing:-.01em;color:var(--text);word-break:normal;overflow-wrap:anywhere}
+.kpi-value.string{font:700 1.15rem/1.35 var(--sans) !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.kpi-trend{background:none !important;padding:0;font-size:.9rem;font-weight:700}
+.kpi-trend.up{color:var(--success)}
+.kpi-trend.down{color:var(--danger)}
+.kpi-trend.flat{color:var(--text-muted)}
+.kpi-sub{color:var(--text-secondary);font-size:.85rem}
+
+/* ---------- lists ---------- */
+.row-item{border-bottom-color:var(--border)}
+.row-item.clickable{margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px}
+.row-item.clickable:hover{background:var(--accent-dim)}
+.row-name{color:var(--text);font-size:.92rem}
+.row-name .muted,.row-chevron{color:var(--text-muted)}
+.row-chevron.open{color:var(--text)}
+.row-value{color:var(--text)}
+.row-pct{color:var(--text-muted)}
+.row-bar{background:var(--accent);opacity:1;height:2px}
+.show-more{min-height:44px;color:var(--text);font-weight:700;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:.3em}
+.show-more:hover{background:none;text-decoration-thickness:3px}
+.ref-panel{background:var(--accent-dim);border-left:3px solid var(--accent);padding:.6rem .8rem}
+.ref-panel-title{letter-spacing:0;font-weight:700;color:var(--text)}
+.ref-list li{border-bottom-color:var(--border)}
+.ref-list .ref-name{color:var(--text)}
+
+/* ---------- charts ---------- */
+.recharts-area-area{fill:var(--accent);fill-opacity:.18}
+.recharts-cartesian-grid line{stroke:var(--border)}
+.recharts-tooltip-cursor{stroke:var(--text)}
+.recharts-default-tooltip{background:var(--bg-surface) !important;border:1px solid var(--text) !important;font-family:var(--sans)}
+.legend-row{color:var(--text-secondary);font-size:.88rem}
+.legend-dot{width:10px;height:10px}
+.legend-name{color:var(--text)}
+.legend-num{color:var(--text-muted)}
+
+/* ---------- map: data countries in three flat tiers (data-tier from JSX), others outline only ---------- */
+.world-map{background:transparent}
+.world-map path{fill:none;stroke:var(--border);stroke-width:.6}
+.world-map path[data-has="1"]{fill:var(--map-1,var(--accent));stroke:var(--bg-surface);stroke-width:.6}
+.world-map path[data-tier="2"]{fill:var(--map-2,var(--accent))}
+.world-map path[data-tier="3"]{fill:var(--map-3,var(--accent))}
+.world-map path[data-has="1"]:hover,.world-map path.map-selected{stroke:var(--accent-hover);stroke-width:1.5}
+.map-tooltip{background:var(--bg-surface);border:1px solid var(--text);color:var(--text)}
+.map-tooltip .tt-name{color:var(--text)}
+.map-tooltip .tt-stats{color:var(--text)}
+.map-legend{color:var(--text-secondary);font-size:.8rem}
+.map-legend-bar{position:relative;background:var(--map-1,var(--accent))}
+.map-legend-bar::before,.map-legend-bar::after{content:"";position:absolute;top:0;bottom:0;right:0}
+.map-legend-bar::before{width:66.7%;background:var(--map-2,var(--accent))}
+.map-legend-bar::after{width:33.3%;background:var(--map-3,var(--accent))}
+
+/* ---------- skeletons: flat blocks, no shimmer ---------- */
+.sk{background:var(--skeleton-base);background-image:none}
+
+/* ---------- footer: grey band, navy top line, not fixed ---------- */
+.footer{margin:0;background:var(--foot);color:var(--text);border-top:1px solid var(--foot-line);font-size:.88rem;
+  padding:1.5rem max(var(--pad),env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 12px) max(var(--pad),env(safe-area-inset-left))}
+.footer .heart{color:var(--text)}
+
+/* ---------- dead paths in the public build (connect screen, demo banner): flat ---------- */
+.connect-card{border:1px solid var(--text)}
+.btn-primary{background:var(--navy);color:#FFFFFF;min-height:44px}
+.btn-demo{background:none;min-height:44px}
+.demo-banner{background:var(--grey);color:var(--navy)}
+input,select{background:var(--bg);border:1px solid var(--border)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+}
