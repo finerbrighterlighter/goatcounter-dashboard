@@ -31,6 +31,7 @@
   --bg:#171B24; --bg-surface:#171B24; --bg-surface-2:#232836; --border:#4E5566;
   --text:#FFFFFF; --text-secondary:#BFC5D0; --text-muted:#BFC5D0;
   --accent:#FFDC00; --accent-hover:#FFFFFF; --accent-dim:#232836; --success:#FFDC00; --danger:#FF8A9B; --ring:#FFDC00;
+  --area:#FFFFFF; --area-op:.12;
   --chart-1:#FFDC00; --chart-2:#7C8496; --chart-3:#FFFFFF; --chart-4:#8FB3FF; --chart-5:#6F94DC; --chart-6:#737B8C;
   --skeleton-base:#232836; --skeleton-shine:#232836;
 }
@@ -96,6 +97,7 @@ html[data-theme="dark"]{color-scheme:dark}
 .container>section:nth-of-type(3)>:nth-child(2),
 .container>section:nth-of-type(4)>:nth-child(2){
   --bg:#00205B; --bg-surface:#00205B; --bg-surface-2:#1A3A75; --border:#5A6E96;
+  --area:#FFFFFF; --area-op:.14;
   --text:#FFFFFF; --text-secondary:#BFC7D6; --text-muted:#BFC7D6;
   --accent:#FFDC00; --accent-hover:#FFFFFF; --accent-dim:#1A3A75; --success:#FFDC00; --danger:#FF8A9B; --ring:#FFDC00;
   --chart-1:#FFDC00; --chart-2:#5F7FC0; --chart-3:#FFFFFF; --chart-4:#8FB3FF; --chart-5:#8A90A0; --chart-6:#5A6E96;
@@ -106,6 +108,7 @@ html[data-theme="dark"]{color-scheme:dark}
 .container>section:nth-of-type(5)>*,
 .topbar{
   --bg:#FFDC00; --bg-surface:#FFDC00; --bg-surface-2:#EBC800; --border:#B39A00;
+  --area:#FFFFFF; --area-op:.6;   /* area fill: navy or yellow mixed over yellow reads olive (green) */
   --text:#00205B; --text-secondary:#33405E; --text-muted:#33405E;
   --accent:#00205B; --accent-hover:#FFFFFF; --accent-dim:#EBC800; --success:#00205B; --danger:#BA0C2F; --ring:#00205B;
   --chart-1:#00205B; --chart-2:#33405E; --chart-3:#00205B; --chart-4:#33405E; --chart-5:#00205B; --chart-6:#33405E;
@@ -228,7 +231,7 @@ a:hover{color:inherit;text-decoration-thickness:3px}
 .ref-list .ref-name{color:var(--text)}
 
 /* ---------- charts ---------- */
-.recharts-area-area{fill:var(--accent);fill-opacity:.18}
+.recharts-area-area{fill:var(--area,var(--accent));fill-opacity:var(--area-op,.18)}
 .recharts-cartesian-grid line{stroke:var(--border)}
 .recharts-tooltip-cursor{stroke:var(--text)}
 .recharts-default-tooltip{background:var(--bg-surface) !important;border:1px solid var(--text) !important;font-family:var(--sans)}
