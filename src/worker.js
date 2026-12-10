@@ -55,12 +55,18 @@ export async function handleApi(request, env, ctx, cache) {
 
   let upstream;
   try {
-    upstream = await fetch(env.GOATCOUNTER_URL + path + url.search, {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${await env.GOATCOUNTER_TOKEN.get()}`,
-      },
-    });
+    const call = async () =>
+      fetch(env.GOATCOUNTER_URL + path + url.search, {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${await env.GOATCOUNTER_TOKEN.get()}`,
+        },
+      });
+    upstream = await call();
+    // Hosted GoatCounter sometimes answers 404 on /stats/total for a valid
+    // range; the same call succeeds a moment later. The path is already
+    // allowlisted, so try once more before the client sees a hard 404.
+    if (upstream.status === 404) upstream = await call();
   } catch {
     return unavailable();
   }

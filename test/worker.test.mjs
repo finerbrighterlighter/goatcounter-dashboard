@@ -134,6 +134,24 @@ test("does not cache upstream errors", async () => {
   assert.equal(calls.length, 2);
 });
 
+// Hosted GoatCounter sometimes answers 404 on /stats/total for a valid range;
+// the same request succeeds a moment later.
+test("retries a stray upstream 404 once", async () => {
+  let n = 0;
+  upstream = () => new Response('{"ok":1}', { status: ++n === 1 ? 404 : 200 });
+  const res = await get("/api/v0/stats/total");
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), '{"ok":1}');
+  assert.equal(calls.length, 2);
+});
+
+test("persistent upstream 404 passes through after one retry", async () => {
+  upstream = () => new Response('{"error":"nope"}', { status: 404 });
+  const res = await get("/api/v0/stats/total");
+  assert.equal(res.status, 404);
+  assert.equal(calls.length, 2);
+});
+
 test("rate limits per ip", async () => {
   limitOk = false;
   const res = await get("/api/v0/stats/total", { headers: { "CF-Connecting-IP": "203.0.113.5" } });
