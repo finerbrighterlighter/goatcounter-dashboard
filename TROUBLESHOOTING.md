@@ -72,16 +72,19 @@ The dashboard reached a server, but it returned 404 for an API endpoint. This us
 
 ### Connection works but some cards show "Failed to load" with a Retry button
 
-This is usually **rate limiting**. GoatCounter's API uses a token-bucket rate limiter (~4 requests/second for hosted instances, configurable for self-hosted). The dashboard handles this with a strict-sequential request queue and 500ms gaps between requests, but under certain conditions some requests can still get throttled:
+Each failed card shows the cause of the failure:
 
-- Rapidly switching date ranges before the previous batch finishes
-- A slow or overloaded GoatCounter instance taking longer to respond
-- Self-hosted instances with a stricter rate limit configuration
+| Card text | Cause |
+|---|---|
+| `Error 404` | GoatCounter returned "not found". Hosted GoatCounter sometimes does this for a short time. |
+| `Busy, try in a minute` | The Worker rate limit stopped the request (HTTP 429). The limit resets after 60 seconds. |
+| `Upstream unavailable` | GoatCounter did not answer, or the Worker token failed (HTTP 502). |
+| `Network error` | The browser could not reach the Worker. The page tried once more. |
 
 **What to do:**
-- Click the **Retry** button on each failed card. It retries just that one request, which usually succeeds once the rate limit bucket refills.
-- The dashboard shows a banner at the top listing which sections failed.
-- Responses are cached for 60 seconds, so switching back to a date range you just viewed won't trigger new API calls.
+1. Read the banner at the top. It names the cards that did not load.
+2. Click **Retry** on a failed card to load that card again.
+3. Click **Retry all** in the banner to load all failed cards again.
 
 ---
 
@@ -204,14 +207,14 @@ The initial load makes up to 13 API calls spread across 4 lazy-load tiers:
 
 Tiers 2-4 only fire when their cards scroll into view (`IntersectionObserver`), so the initial visible load is just 3 requests. On slow connections or heavily loaded GoatCounter instances, the full load can take 15-30 seconds.
 
-Subsequent interactions are faster thanks to the 60-second response cache.
+The Worker caches each answer at the edge for 1 hour, so later loads are faster.
 
 ### Persistent rate limit errors (429)
 
-The dashboard's built-in rate handling (strict-sequential queue, 500ms gap between completions, exponential backoff on 429s) is designed to stay comfortably under GoatCounter's default rate limit. If you still hit 429s consistently:
+The Worker allows 60 requests per minute for each IP address. A full page load sends 9 requests. The Worker answers a request over the limit with HTTP 429 and `Retry-After: 60`. The page does not try a 429 again by itself, because a short wait does not help.
 
-- **Hosted GoatCounter:** You may be sharing the rate limit with other API clients or integrations hitting the same site. Space out your usage.
-- **Self-hosted:** Increase the rate limit with the `-ratelimit` flag on `goatcounter serve`.
+- **Many reloads in one minute:** wait one minute, then click **Retry all**.
+- **Self-hosted GoatCounter:** increase the rate limit with the `-ratelimit` flag on `goatcounter serve`.
 
 ---
 

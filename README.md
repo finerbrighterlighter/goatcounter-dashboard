@@ -6,6 +6,7 @@
 >
 > - **What changed:** a Worker (`src/worker.js`) proxies `GET /api/v0/stats/*` to GoatCounter and adds the API token on the server. The page (`public/index.html`) talks to its own origin and loads its scripts with SRI hashes. `public/metro.css` restyles the page.
 > - **Data stays server-side:** the token lives in a Cloudflare Secrets Store binding (`GOATCOUNTER_TOKEN`) and never reaches the browser. Only read-only stats paths are allowed. Responses are cached at the edge for 1 hour (browsers get `no-store`). Each IP gets 60 calls per minute, and uncached calls to GoatCounter are capped at 240 per minute overall. The Worker retries an upstream 404 once, because hosted GoatCounter sometimes returns a stray 404 on `/stats/total`.
+> - **Client:** the page sends plain GET requests to its own origin. Each load tier sends its requests in parallel, with no queue and no gap. The Worker does the rate limiting and the caching, so the page keeps no response cache. The page tries a request again once only after a network error. The connect screen, the API key entry and demo mode are removed. Upstream notes below about these features do not apply to this fork.
 > - **Design:** the page uses the Metro system: flat navy, yellow, light-grey and white tiles that touch, a yellow top bar, red only as a signal, and self-hosted Atkinson Hyperlegible Next and Mono fonts (`public/fonts/`). Each tile colour comes from the tile's grid position in `metro.css`. Day is the default and ignores the OS setting. The "Night" word in the top bar (or `?theme=dark`) turns on night. Upstream notes below about Inter, JetBrains Mono, Google Fonts and the system-preference theme do not apply to this fork.
 > - **Deploy:** Workers Builds deploys from `main`. To deploy by hand, run `npx wrangler deploy`. Run the tests with `npm test`.
 
@@ -23,9 +24,7 @@ An open-source alternative dashboard for [GoatCounter](https://www.goatcounter.c
 - **Period-over-period trends:** every KPI card compares against the previous equivalent window.
 - **Drill-down everywhere:** click any page for its referrers, any browser/OS/device for version details, any country for region breakdown, or any campaign for referrer URLs. World map highlights the selected country.
 - **Smart loading:** KPIs and the traffic chart load first; donut, geo, and campaign breakdowns lazy-fetch only when you scroll to them.
-- **60-second response cache:** switching themes, toggling date ranges, or revisiting a tab within a minute makes zero network requests.
-- **Per-card retry:** if a card fails (rate limit, hiccup), recover it with a single click instead of refreshing the whole dashboard.
-- **Rate-limit aware:** strictly sequential request queue with a 500ms gap; never bursts the GoatCounter API.
+- **Per-card retry:** if a card fails, one click loads that card again. The error banner names the failed cards and has a **Retry all** button.
 - **Loading indicator:** "Loading X of Y..." while fetching, "Updated Xs ago" when idle.
 - **Fully responsive:** single column on mobile, two-column on tablet, full grid on desktop.
 - **Zero build step:** single `index.html`, React + Recharts loaded from CDN. Open in a browser and it works.
@@ -70,11 +69,10 @@ python3 -m http.server 8000
 
 ## 📡 API Endpoints Used
 
-This dashboard talks to GoatCounter's public REST API (`/api/v0`). Requests are strictly serialized client-side with a 500ms gap between completions so the wire rate (including unavoidable CORS preflights) stays around 2 req/sec, comfortably under GoatCounter's rate limit.
+The dashboard reads GoatCounter's REST API (`/api/v0`) through the Worker on its own origin. The requests of one tier go out in parallel. The Worker limits the rate and caches each answer at the edge.
 
 | Endpoint | Purpose | Tier |
 |----------|---------|------|
-| `GET /api/v0/me` | Verify connection on the connect screen | connect |
 | `GET /api/v0/stats/total` | Total-visitors KPI + previous-period total for trend | 1 (immediate) |
 | `GET /api/v0/stats/hits` | Traffic time-series + top pages list | 1 (immediate) |
 | `GET /api/v0/stats/hits/{path_id}` | Per-page referrer drill-down (on click) | on-demand |
@@ -92,9 +90,7 @@ This dashboard talks to GoatCounter's public REST API (`/api/v0`). Requests are 
 
 **Tiering:** Tier 1 fires on initial load. Tiers 2/3/4 lazy-fetch via `IntersectionObserver` when their section enters the viewport, so the initial network burst is just 3 requests regardless of how many breakdowns the dashboard renders.
 
-**Caching:** every successful response is cached in `localStorage` for 60 seconds keyed by `(baseURL, endpoint, params)`. Refresh in the settings menu clears the cache and forces a fresh fetch; Disconnect wipes both the cache and stored credentials.
-
-**Demo mode** bypasses all of the above. The dashboard renders from in-memory sample fixtures: zero requests, zero localStorage writes, zero rate-limit interaction.
+**Caching:** the Worker caches each successful answer at the edge for 1 hour. The page keeps no cache of its own. **Refresh data** in the settings menu loads all cards again.
 
 ## 🛠️ Tech Stack
 
@@ -125,8 +121,7 @@ Working today:
 - Choropleth world map with hover tooltips (sqrt color scale)
 - Dark / light theme with system-preference default
 - Today / 7d / 30d / 90d / All / Custom date ranges
-- Strict-sequential rate-limited request queue
-- 60-second `localStorage` response cache
+- Parallel requests in each tier, edge cache in the Worker
 - Lazy-loaded breakdowns via `IntersectionObserver`
 - Per-card retry button on failed endpoints
 - "Loading X of Y..." / "Updated Xs ago" freshness indicator

@@ -121,8 +121,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 /* ---------- standing rule: square, flat, no motion ---------- */
 *,*::before,*::after{border-radius:0 !important;box-shadow:none !important;text-transform:none !important;transition:none !important}
-.fade-in,.menu,.ref-panel,.map-tooltip,.connect-card,.connect-logo,.sk,.freshness.loading::before{animation:none !important}
-.connect-wrap{background:var(--page)}
+.fade-in,.menu,.ref-panel,.map-tooltip,.sk,.freshness.loading::before{animation:none !important}
 
 /* ---------- base type ---------- */
 html{font-size:16px;-webkit-text-size-adjust:100%}
@@ -276,11 +275,6 @@ a:hover{color:inherit;text-decoration-thickness:3px}
 .container>.footer{box-shadow:0 100vh 0 100vh var(--foot) !important}
 .footer .heart{color:var(--text)}
 
-/* ---------- dead paths in the public build (connect screen, demo banner): flat ---------- */
-.connect-card{border:1px solid var(--text)}
-.btn-primary{background:var(--navy);color:#FFFFFF;min-height:44px}
-.btn-demo{background:none;min-height:44px}
-.demo-banner{background:var(--grey);color:var(--navy)}
 input,select{background:var(--bg);border:1px solid var(--border)}
 
 @media (prefers-reduced-motion:reduce){
