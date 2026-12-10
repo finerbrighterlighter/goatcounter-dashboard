@@ -1092,6 +1092,8 @@
       );
       const visible = showAll ? items : items.slice(0, 8);
       const max = Math.max(1, ...(items.map(p => p.count)));
+      // If the total card failed, share of the listed rows beats 0.0% everywhere.
+      const denom = total > 0 ? total : items.reduce((s, p) => s + p.count, 0);
 
       const handleClick = useCallback(async (item) => {
         if (expanded === item.id) { setExpanded(null); return; }
@@ -1124,7 +1126,7 @@
             <ul className="row-list">
               {visible.map((p) => {
                 const widthPct = (p.count / max) * 100;
-                const sharePct = total > 0 ? (p.count / total) * 100 : 0;
+                const sharePct = denom > 0 ? (p.count / denom) * 100 : 0;
                 const isOpen = expanded === p.id;
                 return (
                   <React.Fragment key={p.id}>
