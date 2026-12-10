@@ -24,9 +24,13 @@ function allowedPath(pathname) {
   const [lead, api, v0, stats, page, id] = segs;
   if (lead !== "" || api !== "api" || v0 !== "v0" || stats !== "stats") return null;
   if (!PAGE.test(page)) return null;
-  if (id === undefined) return `/api/v0/stats/${page}`;
+  // EasyPrivacy blocks ://analytics.*/hits/, so the client asks for a page's
+  // referrers as refs/{id}; upstream still calls it hits/{id}.
+  if (page === "refs" && id === undefined) return null;
+  const up = page === "refs" ? "hits" : page;
+  if (id === undefined) return `/api/v0/stats/${up}`;
   if (!ID.test(id) || id === "." || id === "..") return null;
-  return `/api/v0/stats/${page}/${encodeURIComponent(id)}`;
+  return `/api/v0/stats/${up}/${encodeURIComponent(id)}`;
 }
 
 export async function handleApi(request, env, ctx, cache) {

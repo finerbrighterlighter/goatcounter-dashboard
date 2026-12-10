@@ -62,6 +62,18 @@ test("allows drill-down ids with spaces", async () => {
   assert.equal(calls[0].url, `${UP}/api/v0/stats/browsers/Mobile%20Safari`);
 });
 
+// EasyPrivacy blocks ://analytics.*/hits/, so referrers use /stats/refs/{id}.
+test("maps refs/{id} to upstream hits/{id}", async () => {
+  const res = await get("/api/v0/stats/refs/131926808?limit=10");
+  assert.equal(res.status, 200);
+  assert.equal(calls[0].url, `${UP}/api/v0/stats/hits/131926808?limit=10`);
+});
+
+test("refs without an id is not found", async () => {
+  assert.equal((await get("/api/v0/stats/refs")).status, 404);
+  assert.equal(calls.length, 0);
+});
+
 test("only GET", async () => {
   const res = await get("/api/v0/stats/total", { method: "POST" });
   assert.equal(res.status, 405);

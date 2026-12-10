@@ -1101,7 +1101,7 @@
         if (refData[item.id]) return;
         setRefLoading(item.id);
         try {
-          const url = `/api/v0/stats/hits/${item.id}?start=${encodeURIComponent(dateRange.start)}&end=${encodeURIComponent(dateRange.end)}&limit=10`;
+          const url = `/api/v0/stats/refs/${item.id}?start=${encodeURIComponent(dateRange.start)}&end=${encodeURIComponent(dateRange.end)}&limit=10`;
           const data = await getJSON(url);
           setRefData(prev => ({ ...prev, [item.id]: data.refs || [] }));
         } catch (e) {
