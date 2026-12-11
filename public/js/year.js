@@ -51,7 +51,8 @@ function drawYear(days) {
 
   const byDay = new Map(live.map((d) => [d.day, d.n]));
   const months = [...new Set(live.map((d) => d.day.slice(0, 7)))].map((ym, i) => {
-    const [y, m] = ym.split('-').map(Number), lead = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+    // Weeks start on Monday (column 0), as in the GoatCounter preferences.
+    const [y, m] = ym.split('-').map(Number), lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
     const cells = [];
     for (let dd = 1, n = new Date(Date.UTC(y, m, 0)).getUTCDate(); dd <= n; dd++) {
       const key = `${ym}-${String(dd).padStart(2, '0')}`, k = lead + dd - 1, v = byDay.get(key);
