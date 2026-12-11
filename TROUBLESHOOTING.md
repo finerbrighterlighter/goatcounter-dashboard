@@ -157,6 +157,10 @@ If hours look shifted, or a day starts at the wrong hour:
 
 The year view starts at the first day with visitors in the last 365 days. It does not know the real launch date. If the site had visitors more than 365 days ago, the row shows no "not live" line and counts "visitors in 12 months".
 
+### The "/" key does not open Find
+
+The `/` key opens Find only when the focus is not in a text field. Click an empty part of the page, then press `/`. On a phone, tap the square search button at the bottom right.
+
 ### World map doesn't show small countries (Singapore, Monaco, Vatican, etc.)
 
 The choropleth uses Natural Earth 110m resolution for fast loading. Microstate boundaries don't exist at this scale. These countries still appear in the **country list** below the map with their flag and visitor count.

@@ -438,16 +438,24 @@ function TrafficChart({ series, group }) {
 // LIST CARD: top pages, languages, countries, campaigns
 // ============================================================
 // `drill` sets the detail endpoint and texts; `map` puts the world map above the list.
-function ListCard({ head, items, denom, name, tip, empty = 'No data.', drill, dateRange, map }) {
+function ListCard({ head, items, denom, name, tip, empty = 'No data.', drill, dateRange, map, focus }) {
   const [showAll, setShowAll] = useState(false);
+  const ul = useRef(null);
   const d = useDrill(drill ? drill.url : null, drill ? drill.pick : null, dateRange);
   const max = Math.max(1, ...items.map(x => x.count));
   const visible = showAll ? items : items.slice(0, 8);
+  // Find opens a row from outside: show it, open it, scroll to it.
+  useEffect(() => {
+    if (!focus || !drill) return;
+    if (items.findIndex(x => x.id === focus.id) >= 8) setShowAll(true);
+    if (d.open !== focus.id) d.toggle(focus.id);
+    requestAnimationFrame(() => ul.current?.querySelector('[aria-expanded="true"]')?.scrollIntoView({ block: 'center' }));
+  }, [focus]);
 
   return html`<div class="card fade-in">
     ${head}
     ${map && html`<${WorldMap} ...${map} highlightCountry=${d.open} />`}
-    ${!items.length ? html`<div class="empty-state">${empty}</div>` : html`<ul class="row-list">
+    ${!items.length ? html`<div class="empty-state">${empty}</div>` : html`<ul class="row-list" ref=${ul}>
       ${visible.map((x, i) => {
         const id = x.id, open = drill && d.open === id;
         return html`<${Fragment} key=${id ?? i}>
@@ -472,12 +480,12 @@ function ListCard({ head, items, denom, name, tip, empty = 'No data.', drill, da
 const PAGE_DRILL = { url: (id) => `/api/v0/stats/refs/${id}`, pick: (r) => r.refs, title: (p) => `Top referrers for ${p.path}`,
   loadingText: 'Loading…', empty: 'No referrers tracked.', unnamed: '(direct)', bars: false };
 
-function TopPagesCard({ paths, total, dateRange }) {
+function TopPagesCard({ paths, total, dateRange, focus }) {
   // GoatCounter returns `path_id`; older snapshots used `id`.
   const items = useMemo(() => paths.map(p => ({ ...p, id: p.path_id ?? p.id })).sort((a, b) => b.count - a.count), [paths]);
   // If the total card failed, share of the listed rows beats 0.0% everywhere.
   const denom = total > 0 ? total : items.reduce((s, p) => s + p.count, 0);
-  return html`<${ListCard} items=${items} denom=${denom} dateRange=${dateRange} drill=${PAGE_DRILL} empty="No page data."
+  return html`<${ListCard} items=${items} denom=${denom} dateRange=${dateRange} drill=${PAGE_DRILL} focus=${focus} empty="No page data."
     head=${html`<div class="card-header">
       <div><h3 class="card-title">Top pages</h3><p class="card-subtitle">Click any page to see its referrers</p></div>
       <span class="card-subtitle">${items.length} paths</span>
@@ -692,6 +700,8 @@ function Dashboard({ theme, toggleTheme }) {
   const [errors, setErrors] = useState({}); // per-key error map
   const [prevTotal, setPrevTotal] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [find, setFind] = useState(false); // false, 'tap' or 'key'
+  const [focusPage, setFocusPage] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
   const [progress, setProgress] = useState({ fired: 0, done: 0 });
@@ -782,6 +792,15 @@ function Dashboard({ theme, toggleTheme }) {
     const id = setInterval(() => setNowTick(t => t + 1), 10_000);
     return () => clearInterval(id);
   }, [lastUpdatedAt]);
+
+  // "/" opens Find (desktop).
+  useEffect(() => {
+    const slash = (e) => {
+      if (e.key === '/' && !e.target.closest('input, textarea, dialog')) { e.preventDefault(); setFind('key'); }
+    };
+    document.addEventListener('keydown', slash);
+    return () => document.removeEventListener('keydown', slash);
+  }, []);
 
   // Click outside closes the menu.
   const menuRef = useRef(null);
@@ -884,28 +903,28 @@ function Dashboard({ theme, toggleTheme }) {
       ${kpi('hits', { label: 'Tracked paths', value: hitsDown ? '—' : fmtNum(hits.length), sub: 'distinct URLs in range' })}
     </section>
 
-    <section style="margin-bottom:20px">
+    <section id="traffic" style="margin-bottom:20px">
       ${slot('hits', 'Visitors over time', () => html`<${TrafficChart} series=${trafficSeries} group=${group} />`, html`<${SkeletonCard} h=${280} />`)}
     </section>
 
-    <section class="grid grid-7-3" style="margin-bottom:20px">
-      ${slot('hits', 'Top pages', () => html`<${TopPagesCard} paths=${hits} total=${totalNum} dateRange=${dateRange} />`)}
+    <section id="pages" class="grid grid-7-3" style="margin-bottom:20px">
+      ${slot('hits', 'Top pages', () => html`<${TopPagesCard} paths=${hits} total=${totalNum} dateRange=${dateRange} focus=${focusPage} />`)}
       ${slot('languages', 'Languages', () => html`<${TopListCard} title="Languages" stats=${data.languages.stats} />`)}
     </section>
 
-    <section ref=${donutRowRef} class="grid grid-3" style="margin-bottom:20px">
+    <section id="devices" ref=${donutRowRef} class="grid grid-3" style="margin-bottom:20px">
       ${slot('browsers', 'Browsers', () => html`<${DonutCard} title="Browsers" stats=${data.browsers.stats} dateRange=${dateRange} page="browsers" />`)}
       ${slot('systems', 'Operating systems', () => html`<${DonutCard} title="Operating systems" stats=${data.systems.stats} dateRange=${dateRange} page="systems" />`)}
       ${slot('sizes', 'Devices', () => html`<${DonutCard} title="Devices" stats=${data.sizes.stats} deviceMode dateRange=${dateRange} page="sizes" />`)}
     </section>
 
-    <section ref=${geoRowRef} style="margin-bottom:20px">
+    <section id="countries" ref=${geoRowRef} style="margin-bottom:20px">
       ${slot('locations', 'Countries', () => html`<${TopListCard} title="Countries" stats=${data.locations.stats} dateRange=${dateRange} page="locations"
         prefix=${(x) => html`<span style="margin-right:8px;font-size:1rem">${flagFor(x.name, x.id)}</span>`}
         map=${{ data: data.locations.stats, total: totalNum }} />`)}
     </section>
 
-    <section ref=${campaignsRef} style="margin-bottom:20px">
+    <section id="campaigns" ref=${campaignsRef} style="margin-bottom:20px">
       ${ready('campaigns') && data.campaigns.stats?.length > 0 && html`<div class="grid">
         <${TopListCard} title="Campaigns" subtitle="Campaign parameters seen in traffic" stats=${data.campaigns.stats} dateRange=${dateRange} page="campaigns" />
       </div>`}
@@ -924,6 +943,13 @@ function Dashboard({ theme, toggleTheme }) {
       ${' · '}
       Powered by <a href="https://goatcounter.com" target="_blank" rel="noopener noreferrer">GoatCounter</a> API
     </footer>
+
+    <button class="fab" onClick=${() => setFind('tap')} aria-haspopup="dialog" aria-label="Find: jump to a section or page" title="Find (/)">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
+    </button>
+    ${find && html`<${Lazy} name="find" part="Find" typed=${find === 'key'} preset=${preset} rangeLabel=${rangeLabel}
+      hits=${hits} langs=${data.languages?.stats?.length} camps=${data.campaigns?.stats?.length}
+      onRange=${setPreset} onPage=${(id) => setFocusPage({ id })} onClose=${() => setFind(false)} />`}
   </div>`;
 }
 
@@ -935,5 +961,5 @@ function App() {
 render(html`<${App} />`, document.getElementById('root'));
 
 // Shared with the modules that load on demand.
-export { html, fmtNum, fmtDay, pad2, addDays, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange,
+export { PRESETS, html, fmtNum, fmtDay, pad2, addDays, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange,
   monotonePath, useWidth, ErrCard, SkeletonCard };
