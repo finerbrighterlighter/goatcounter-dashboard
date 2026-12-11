@@ -6,7 +6,15 @@ import { html, fmtNum, fmtDay, fmtRange, parseYMD, getJSON, rangeQuery, getDateR
 const NAVY = '#00205B', YEL = '#FFDC00', GREY = '#33405E';
 const SANS = '"Atkinson Hyperlegible Next"', MONO = '"Atkinson Hyperlegible Mono"';
 const MIN = 5; // counts under 5 stay off the card
-const top = (rows) => (rows || []).filter((x) => x.name || x.path).reduce((a, b) => (b.count > a.count ? b : a), { count: 0 });
+const top = (rows, ok = () => true) => (rows || []).filter((x) => (x.name || x.path) && ok(x)).reduce((a, b) => (b.count > a.count ? b : a), { count: 0 });
+// The owner's own hosts (tailnet, the site itself, local dev, no referrer) never go on the card.
+const host = (name) => (name || '').split('/')[0].replace(/:\d+$/, '').toLowerCase();
+const foreign = (r) => {
+  const h = host(r.name);
+  return !!h && h !== 'localhost' && !h.endsWith('.ts.net') && h !== 'htunteza.com' && !h.endsWith('.htunteza.com');
+};
+// "Leaving CEB | Htun Teza" -> "Leaving CEB"; no title -> the path.
+const pageName = (p) => (p.title || '').replace(/\s*[—|]\s*Htun Teza\s*$/, '').trim() || p.path;
 
 // Same URLs as the dashboard's 30d preset, so the Worker's edge cache answers most of them.
 async function getData() {
@@ -15,17 +23,17 @@ async function getData() {
     getJSON(`/api/v0/stats/total?${q}`),
     opt(getJSON(`/api/v0/stats/total?${rangeQuery(getPreviousRange(r.start, r.end))}`)),
     opt(getJSON(`/api/v0/stats/hits?limit=20&${q}`)),
-    opt(getJSON(`/api/v0/stats/toprefs?limit=5&${q}`)),
+    opt(getJSON(`/api/v0/stats/toprefs?limit=10&${q}`)),
     opt(getJSON(`/api/v0/stats/locations?${q}`)),
   ]);
   const days = (tot.stats || []).map((s) => ({ day: s.day.slice(0, 10), n: s.daily || 0 }));
   const best = days.reduce((a, b) => (b.n > a.n ? b : a), { n: 0 });
-  const page = top(hits && hits.hits), ref = top(refs && refs.stats), loc = top(locs && locs.stats);
+  const page = top(hits && hits.hits), ref = top(refs && refs.stats, foreign), loc = top(locs && locs.stats);
   const wd = best.day && new Date(parseYMD(best.day)).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
   return {
     range: fmtRange(r.from, r.to).toUpperCase(), to: r.to, days, best,
     total: tot.total ?? tot.total_utc ?? 0, prev: prev && (prev.total ?? prev.total_utc),
-    facts: [['Top page', page.path, page.count], ['Top referrer', (ref.name || '').replace(/^www\./, ''), ref.count],
+    facts: [['Top page', page.path && pageName(page), page.count], ['Top referrer', (ref.name || '').replace(/^www\./, ''), ref.count],
       ['Top country', loc.name, loc.count], ['Best day', `${wd} ${best.day && fmtDay(best.day)}`, best.n]].filter((f) => f[2] >= MIN),
   };
 }
