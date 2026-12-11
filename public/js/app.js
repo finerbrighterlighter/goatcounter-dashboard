@@ -55,6 +55,9 @@ const fmtDay = (ymd, year) => new Date(parseYMD(ymd)).toLocaleDateString('en-GB'
 const fmtRange = (a, b) => a === b ? fmtDay(b, true)
   : `${fmtDay(a, a.slice(0, 4) !== b.slice(0, 4))} – ${fmtDay(b, true)}`;
 
+// A custom range needs both dates and a start on or before the (capped) end.
+const customOk = (a, b, today) => !!(a && b) && a <= (b < today ? b : today);
+
 // N-day presets cover N calendar days in SITE_TZ, today included. The API gets
 // the instants of the site-zone day boundaries; the end is the current hour.
 const SPAN = { '7d': 7, '30d': 30, '90d': 90 };
@@ -65,9 +68,10 @@ function getDateRange(preset, customStart, customEnd) {
   let from = addDays(today, 1 - (SPAN[preset] || 7)), to = today, end = now;
   if (preset === 'today') from = today;
   else if (preset === 'all') from = ALL_TIME_START;
-  else if (preset === 'custom' && customStart && customEnd) {
-    from = customStart; to = customEnd;
-    end = new Date(dayStart(addDays(to, 1)) - 3600e3); // 23:00 on the last day
+  else if (preset === 'custom' && customOk(customStart, customEnd, today)) {
+    from = customStart;
+    // An end date in the future is cut back to today (the current hour).
+    if (customEnd < today) { to = customEnd; end = new Date(dayStart(addDays(to, 1)) - 3600e3); } // 23:00 on the last day
   }
   const start = dayStart(from);
   return { start: start.toISOString(), end: end.toISOString(), from, to,
@@ -647,12 +651,12 @@ function WorldMap({ data, total, highlightCountry }) {
 
 // Native <input type="date"> renders in the browser locale (often
 // mm/dd/yyyy), so take ISO yyyy-mm-dd as text and commit only valid dates.
-function DateField({ value, onChange, label }) {
+function DateField({ value, onChange, label, bad }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   const valid = (v) => ISO_DATE.test(v) && !isNaN(parseYMD(v)) && addDays(v, 0) === v;
   return html`<input type="text" inputMode="numeric" placeholder="yyyy-mm-dd" maxLength="10" value=${draft}
-    aria-label=${label + ' (yyyy-mm-dd)'} aria-invalid=${draft !== '' && !valid(draft)}
+    aria-label=${label + ' (yyyy-mm-dd)'} aria-invalid=${bad || (draft !== '' && !valid(draft))}
     onInput=${(e) => { const v = e.target.value; setDraft(v); if (valid(v)) onChange(v); }} />`;
 }
 
@@ -797,6 +801,7 @@ function Dashboard({ theme, toggleTheme }) {
   else if (prevTotal === 0 && totalNum > 0) trend = 100;
   const pageviewSum = trafficSeries.reduce((s, p) => s + p.count, 0);
   const top = hits.length ? hits.reduce((a, b) => (b.count > a.count ? b : a)) : null;
+  const badRange = !!(customStart && customEnd) && !customOk(customStart, customEnd, ymdOf(new Date()));
   const rangeLabel = preset === 'custom' ? fmtRange(dateRange.from, dateRange.to) : PRESET_LABEL[preset];
 
   const failedKeys = Object.keys(errors);
@@ -824,9 +829,10 @@ function Dashboard({ theme, toggleTheme }) {
         </div>
 
         ${preset === 'custom' && html`<div class="custom-range">
-          <${DateField} value=${customStart} onChange=${setCustomStart} label="Start date" />
+          <${DateField} value=${customStart} onChange=${setCustomStart} label="Start date" bad=${badRange} />
           <span class="sep">→</span>
           <${DateField} value=${customEnd} onChange=${setCustomEnd} label="End date" />
+          ${badRange && html`<span class="sep" role="alert">Start is after end</span>`}
         </div>`}
 
         <button class="btn-icon theme-toggle" onClick=${toggleTheme}
