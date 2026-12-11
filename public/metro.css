@@ -197,6 +197,8 @@ a:hover{color:inherit;text-decoration-thickness:3px}
 .btn-icon.theme-toggle{font:700 .95rem var(--sans)}
 .freshness{color:var(--text-secondary);font-size:.78rem;padding:0}
 .freshness.loading{color:var(--navy)}
+.tz-note{flex:1 1 100%;margin:0;font-size:.8rem;color:var(--navy)}
+.tz-note a{text-decoration-color:var(--navy)}
 .freshness.loading::before{border-radius:50% !important;background:var(--navy)}
 .custom-range input{background:#FFFFFF;color:var(--navy);border:1px solid var(--navy);min-height:44px}
 .custom-range input[aria-invalid="true"]{border:2px solid var(--red)}

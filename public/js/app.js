@@ -9,9 +9,8 @@ const html = htm.bind(h);
 // CONSTANTS / HELPERS
 // ============================================================
 const THEME_KEY = 'gc-dashboard-theme-v2';
-// GoatCounter counts days and hours in the site's time zone (Settings > Site).
-// Presets and day labels use this zone, not the browser's.
-const SITE_TZ = 'Asia/Bangkok';
+// Presets and day boundaries use the site zone from /api/site (see loadSite), not the browser's.
+const GC_PREF = 'https://finerbrighterlighter.goatcounter.com/user/pref';
 const ALL_TIME_START = '2026-03-01';
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CHART_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
@@ -26,8 +25,33 @@ function fmtNum(n) {
 const fmtPct = (n) => Number.isFinite(n) ? (n > 0 ? '+' : '') + n.toFixed(1) + '%' : '—';
 
 // ---- site time zone (zoned/startOfDay after upstream js/util.js) ----
-const dtf = new Intl.DateTimeFormat('en-CA', { timeZone: SITE_TZ, hourCycle: 'h23', year: 'numeric',
-  month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+let dtf;
+const setZone = (tz) => {
+  dtf = new Intl.DateTimeFormat('en-CA', { timeZone: tz, hourCycle: 'h23', year: 'numeric',
+    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+};
+setZone('UTC');
+
+// The zone is the place zone (place.json), else GoatCounter's own zone, else UTC.
+// The request is small and edge-cached; after 1.5 s the page goes on without it.
+// The time shows as the "site" measure in the browser's performance panel.
+async function loadSite() {
+  performance.mark('site-start');
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 1500);
+  let s = {};
+  try {
+    const r = await fetch('/api/site', { signal: ctl.signal });
+    if (r.ok) s = await r.json();
+  } catch (e) {}
+  clearTimeout(timer);
+  performance.measure('site', 'site-start');
+  let zone = 'UTC';
+  for (const z of [s.tz, s.gcTz]) {
+    try { if (z) { setZone(z); zone = z; break; } } catch (e) {} // a zone this browser does not know
+  }
+  return { tz: s.tz || null, gcTz: s.gcTz || null, zone };
+}
+const sitePromise = loadSite();
 function zoned(date) {
   const o = {};
   for (const p of dtf.formatToParts(date)) if (p.type !== 'literal') o[p.type] = +p.value;
@@ -37,7 +61,7 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const ymdOf = (date) => { const z = zoned(date); return `${z.year}-${pad2(z.month)}-${pad2(z.day)}`; };
 const parseYMD = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
 const addDays = (ymd, n) => new Date(parseYMD(ymd) + n * 864e5).toISOString().slice(0, 10);
-// The instant at which a calendar day starts in SITE_TZ.
+// The instant at which a calendar day starts in the site zone.
 function dayStart(ymd) {
   const guess = parseYMD(ymd);
   let t = guess;
@@ -58,7 +82,7 @@ const fmtRange = (a, b) => a === b ? fmtDay(b, true)
 // A custom range needs both dates and a start on or before the (capped) end.
 const customOk = (a, b, today) => !!(a && b) && a <= (b < today ? b : today);
 
-// N-day presets cover N calendar days in SITE_TZ, today included. The API gets
+// N-day presets cover N calendar days in the site zone, today included. The API gets
 // the instants of the site-zone day boundaries; the end is the current hour.
 const SPAN = { '7d': 7, '30d': 30, '90d': 90, '365d': 365 };
 function getDateRange(preset, customStart, customEnd) {
@@ -678,11 +702,11 @@ function DateField({ value, onChange, label, bad }) {
 }
 
 // A two-tile row whose code and data load when it comes into view.
-function LazyRow({ id, cls, part, ...p }) {
+function LazyRow({ id, cls, part, ready, ...p }) {
   const [ref, inView] = useInView();
   const sk = html`<${SkeletonCard} /><${SkeletonCard} />`;
   return html`<section id=${id} ref=${ref} class=${'grid ' + cls}>
-    ${inView ? html`<${Lazy} name="year" part=${part} fallback=${sk} ...${p} />` : sk}
+    ${inView && ready ? html`<${Lazy} name="year" part=${part} fallback=${sk} ...${p} />` : sk}
   </section>`;
 }
 
@@ -707,8 +731,10 @@ function Dashboard({ theme, toggleTheme }) {
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
   const [progress, setProgress] = useState({ fired: 0, done: 0 });
   const [, setNowTick] = useState(0); // re-render so "Updated Xs ago" ticks
+  const [site, setSite] = useState(null); // { tz, gcTz, zone } from /api/site; no fetch before it
+  useEffect(() => { sitePromise.then(setSite); }, []);
 
-  const dateRange = useMemo(() => getDateRange(preset, customStart, customEnd), [preset, customStart, customEnd]);
+  const dateRange = useMemo(() => getDateRange(preset, customStart, customEnd), [preset, customStart, customEnd, site]);
   const { start, end, days } = dateRange;
   const group = pickGroup(days);
 
@@ -748,6 +774,7 @@ function Dashboard({ theme, toggleTheme }) {
   // Tier 1: always fires. Languages is here (not lazy) because it shares a
   // row with Top Pages and an asymmetric skeleton looks broken.
   useEffect(() => {
+    if (!site) return;
     const cancelledRef = { current: false };
     runTier(['total', 'hits', 'languages'], cancelledRef)
       .then(() => { if (!cancelledRef.current) setLastUpdatedAt(Date.now()); });
@@ -762,18 +789,18 @@ function Dashboard({ theme, toggleTheme }) {
         });
     }
     return () => { cancelledRef.current = true; };
-  }, [start, end, preset, refreshTick, runTier]);
+  }, [start, end, preset, refreshTick, runTier, site]);
 
   // Lazy tiers: donut row, countries (with map), campaigns.
   const useLazyTier = (keys, onView) => {
     const [ref, inView] = useInView();
     useEffect(() => {
-      if (!inView) return;
+      if (!inView || !site) return;
       if (onView) onView().catch(() => {});
       const cancelledRef = { current: false };
       runTier(keys, cancelledRef);
       return () => { cancelledRef.current = true; };
-    }, [inView, refreshTick, runTier]);
+    }, [inView, refreshTick, runTier, site]);
     return ref;
   };
   const donutRowRef = useLazyTier(['browsers', 'systems', 'sizes']);
@@ -889,6 +916,10 @@ function Dashboard({ theme, toggleTheme }) {
           </div>`}
         </div>
       </div>
+      ${site && site.tz && site.gcTz && site.tz !== site.gcTz && html`<p class="tz-note">
+        GoatCounter counts days in ${site.gcTz}; your place is ${site.tz}.${' '}
+        <a href=${GC_PREF} target="_blank" rel="noopener noreferrer">Change Timezone in GoatCounter preferences.</a>
+      </p>`}
     </header>
 
     ${failedKeys.length > 0 && html`<div class="error-banner" role="alert" style="margin-bottom:16px">
@@ -932,8 +963,8 @@ function Dashboard({ theme, toggleTheme }) {
       </div>`}
     </section>
 
-    <${LazyRow} id="busy" cls="grid-7-3" part="Busy" tick=${refreshTick} />
-    <${LazyRow} id="year" cls="grid-3-7" part="Year" tick=${refreshTick} />
+    <${LazyRow} id="busy" cls="grid-7-3" part="Busy" tick=${refreshTick} ready=${!!site} />
+    <${LazyRow} id="year" cls="grid-3-7" part="Year" tick=${refreshTick} ready=${!!site} />
 
     <footer class="footer">
       Visitor stats for htunteza.com · GoatCounter's default dashboard: <a href="https://stats.htunteza.com" target="_blank" rel="noopener noreferrer">stats.htunteza.com</a>

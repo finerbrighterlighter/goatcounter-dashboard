@@ -146,12 +146,22 @@ Self-hosted instances can adjust rate limits with the `-ratelimit` flag on `goat
 
 GoatCounter puts hours and days in the time zone of the site, not in UTC. The dashboard shows this data as it comes.
 
-The dashboard calculates Today, 7d, 30d, 90d, All and Custom in the site time zone. The constant `SITE_TZ` in `public/js/app.js` sets this zone (`Asia/Bangkok`). The browser time zone has no effect.
+The dashboard calculates Today, 7d, 30d, 90d, All and Custom in the site time zone. The browser time zone has no effect. The page gets the zone from `GET /api/site`:
+
+| Field | Source | Used when |
+|---|---|---|
+| `tz` | `place.json` at `PLACE_URL` (`zone`, then the latest `moves` entry whose `from` date has come, as a UTC date) | always, if valid |
+| `gcTz` | GoatCounter user settings (`/api/v0/me`, read by the Worker) | `tz` is `null` |
+| `UTC` | fixed | both are `null`, or `/api/site` does not answer in 1.5 s |
 
 If hours look shifted, or a day starts at the wrong hour:
 
-1. Open the GoatCounter site settings (Settings → Site tab) and read the time zone.
-2. Set `SITE_TZ` to the same IANA zone name, for example `Europe/Oslo`.
+1. Open `https://analytics.htunteza.com/api/site` and read `tz` and `gcTz`.
+2. If `tz` is wrong, correct `zone` or `moves` in `place.json`.
+3. If `gcTz` differs from `tz`, open the GoatCounter preferences (`/user/pref`) and set Timezone to the `tz` zone.
+4. Wait up to 1 hour, because the edge keeps the `/api/site` answer for 1 hour.
+
+GoatCounter counts days and hours in `gcTz`. When `tz` and `gcTz` differ, the top bar shows a line with a link to the preferences.
 
 ### Year view says "site not live yet" for months with visitors
 
