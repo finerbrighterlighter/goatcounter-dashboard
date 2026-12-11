@@ -1,6 +1,6 @@
 // Year view (calendar per month) and Busy days (ridgeline), loaded by js/app.js when the row comes into view.
 import { useState, useEffect, useMemo } from 'preact/hooks';
-import { html, fmtNum, fmtDay, pad2, parseYMD, getJSON, rangeQuery, getDateRange, monotonePath, useWidth, ErrCard, SkeletonCard } from './app.js';
+import { html, fmtNum, fmtDay, fmtMonth, fmtWeekday, pad2, getJSON, rangeQuery, getDateRange, monotonePath, useWidth, ErrCard, SkeletonCard } from './app.js';
 
 // One /stats/total call covers the last 365 days in the site zone, with daily
 // and hourly counts per day. Every row in this file reads the same answer, and a
@@ -29,9 +29,6 @@ function useDays(tick) {
   return [s, () => fetchDays(tick, true)];
 }
 
-const fmt = (ymd, o) => new Date(parseYMD(ymd)).toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
-const wd = (ymd) => fmt(ymd, { weekday: 'short' });
-const mon = (ymd, year) => fmt(ymd, { month: 'short', ...(year ? { year: 'numeric' } : {}) });
 const sum = (a) => a.reduce((s, d) => s + d.n, 0);
 
 // Both tiles of a row: loading, error or the two cards from draw().
@@ -71,7 +68,7 @@ function drawYear(days) {
       cells.push(html`<rect class=${v === undefined ? 'pre' : key === best.day ? 'best' : 'l' + lv(v)}
         x=${(k % 7) * 16 + 1} y=${Math.floor(k / 7) * 16 + 1} width="14" height="14"><title>${fmtDay(key)}: ${v ?? '–'}</title></rect>`);
     }
-    const name = mon(ym + '-01', m === 1 || (i === 0 && y !== +today.slice(0, 4)));
+    const name = fmtMonth(ym + '-01', m === 1 || (i === 0 && y !== +today.slice(0, 4)));
     const n = sum(live.filter((d) => d.day.startsWith(ym)));
     return html`<div class="month"><h4>${name}<span>${fmtNum(n)}</span></h4>
       <svg viewBox="0 0 113 97" role="img" aria-label=${`${name}: ${n} visitors`}>${cells}</svg></div>`;
@@ -82,7 +79,7 @@ function drawYear(days) {
   return html`<div class="card">
     <p class="kpi-label">Best day</p>
     <div class="kpi-value">${fmtNum(best.n)}</div>
-    <div class="kpi-sub">visitors on ${wd(best.day)} ${fmtDay(best.day, true)}</div>
+    <div class="kpi-sub">visitors on ${fmtWeekday(best.day)} ${fmtDay(best.day, true)}</div>
     <div class="facts">
       <div><b>${cur}</b><span>day streak now</span></div>
       <div><b>${longest}</b><span>longest streak</span></div>
@@ -94,7 +91,7 @@ function drawYear(days) {
     <div class="card-header"><div><h3 class="card-title">Your year</h3>
       <p class="card-subtitle">Visitors per day. Stronger colour = busier. Yellow = best day.</p></div></div>
     <div class="months">
-      ${pre && html`<p class="prelaunch">${mon(days[0].day, 1)} – ${mon(lastPre.day, 1)}: site not live yet. Counting starts ${fmtDay(launch)}.</p>`}
+      ${pre && html`<p class="prelaunch">${fmtMonth(days[0].day, 1)} – ${fmtMonth(lastPre.day, 1)}: site not live yet. Counting starts ${fmtDay(launch)}.</p>`}
       ${months}
     </div>
   </div>`;
@@ -110,7 +107,7 @@ function drawBusy(all) {
   const days = all.slice(-30), busy = days.filter((d) => d.n >= 5), quiet = days.filter((d) => d.n < 5);
   const hours = hourSums(days), bh = hours.indexOf(Math.max(...hours)), top = Math.max(0, ...busy.map((d) => d.n));
   const rows = [...(quiet.length ? [{ h: hourSums(quiet), n: sum(quiet), label: `${quiet.length} quiet`, cls: 'quiet' }] : []),
-    ...busy.map((d) => ({ h: d.h, n: d.n, label: `${wd(d.day)} ${fmtDay(d.day)}`, cls: d.n === top ? 'top' : '' }))];
+    ...busy.map((d) => ({ h: d.h, n: d.n, label: `${fmtWeekday(d.day)} ${fmtDay(d.day)}`, cls: d.n === top ? 'top' : '' }))];
   return html`<div class="card">
     <div class="card-header"><div><h3 class="card-title">Busy days</h3>
       <p class="card-subtitle">Last 30 days. Hours left to right, height is visitors in that hour.</p></div></div>

@@ -1,7 +1,7 @@
 // Recap image: a 1080 × 1080 yellow card of the last 30 days, drawn on a canvas in the
 // browser. js/app.js loads this file only when the recap dialog opens.
 import { useState, useEffect, useRef } from 'preact/hooks';
-import { html, fmtNum, fmtDay, fmtRange, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange } from './app.js';
+import { html, fmtNum, fmtDay, fmtWeekday, fmtRange, getJSON, rangeQuery, getDateRange, getPreviousRange } from './app.js';
 
 const NAVY = '#00205B', YEL = '#FFDC00', GREY = '#33405E';
 const SANS = '"Atkinson Hyperlegible Next"', MONO = '"Atkinson Hyperlegible Mono"';
@@ -29,12 +29,11 @@ async function getData() {
   const days = (tot.stats || []).map((s) => ({ day: s.day.slice(0, 10), n: s.daily || 0 }));
   const best = days.reduce((a, b) => (b.n > a.n ? b : a), { n: 0 });
   const page = top(hits && hits.hits), ref = top(refs && refs.stats, foreign), loc = top(locs && locs.stats);
-  const wd = best.day && new Date(parseYMD(best.day)).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
   return {
     range: fmtRange(r.from, r.to).toUpperCase(), to: r.to, days, best,
     total: tot.total ?? tot.total_utc ?? 0, prev: prev && (prev.total ?? prev.total_utc),
     facts: [['Top page', page.path && pageName(page), page.count], ['Top referrer', (ref.name || '').replace(/^www\./, ''), ref.count],
-      ['Top country', loc.name, loc.count], ['Best day', `${wd} ${best.day && fmtDay(best.day)}`, best.n]].filter((f) => f[2] >= MIN),
+      ['Top country', loc.name, loc.count], ['Best day', best.day && `${fmtWeekday(best.day)} ${fmtDay(best.day)}`, best.n]].filter((f) => f[2] >= MIN),
   };
 }
 

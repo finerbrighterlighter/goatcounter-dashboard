@@ -72,9 +72,15 @@ function dayStart(ymd) {
   return new Date(t);
 }
 
-// "5 Dec"; with year "5 Dec 2025". A ymd is a calendar day, so format it in UTC.
-const fmtDay = (ymd, year) => new Date(parseYMD(ymd)).toLocaleDateString('en-GB',
-  { day: 'numeric', month: 'short', timeZone: 'UTC', ...(year ? { year: 'numeric' } : {}) });
+// One set of short names for every label ("Sep", never "Sept", whatever the browser's ICU says).
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// "Dec"; with year "Dec 2025".
+const fmtMonth = (ymd, year) => MONTHS[+ymd.slice(5, 7) - 1] + (year ? ' ' + ymd.slice(0, 4) : '');
+// "5 Dec"; with year "5 Dec 2025".
+const fmtDay = (ymd, year) => `${+ymd.slice(8, 10)} ${fmtMonth(ymd, year)}`;
+// "Thu"; a ymd is a calendar day, so read the weekday in UTC.
+const fmtWeekday = (ymd) => WEEKDAYS[new Date(parseYMD(ymd)).getUTCDay()];
 // The start carries its year only when the range crosses a calendar year.
 const fmtRange = (a, b) => a === b ? fmtDay(b, true)
   : `${fmtDay(a, a.slice(0, 4) !== b.slice(0, 4))} – ${fmtDay(b, true)}`;
@@ -995,5 +1001,5 @@ function App() {
 render(html`<${App} />`, document.getElementById('root'));
 
 // Shared with the modules that load on demand.
-export { PRESETS, html, fmtNum, fmtDay, fmtRange, pad2, addDays, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange,
+export { PRESETS, html, fmtNum, fmtDay, fmtMonth, fmtWeekday, fmtRange, pad2, addDays, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange,
   monotonePath, useWidth, ErrCard, SkeletonCard };
