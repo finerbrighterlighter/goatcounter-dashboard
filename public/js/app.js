@@ -701,6 +701,7 @@ function Dashboard({ theme, toggleTheme }) {
   const [prevTotal, setPrevTotal] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [find, setFind] = useState(false); // false, 'tap' or 'key'
+  const [recap, setRecap] = useState(false);
   const [focusPage, setFocusPage] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
@@ -884,6 +885,7 @@ function Dashboard({ theme, toggleTheme }) {
           <button class="btn-icon" onClick=${() => setMenuOpen(o => !o)} aria-haspopup="true" aria-expanded=${menuOpen} aria-label="Settings">⚙</button>
           ${menuOpen && html`<div class="menu" role="menu">
             <button onClick=${() => { setMenuOpen(false); setRefreshTick(t => t + 1); }}>↻ Refresh data</button>
+            <button onClick=${() => { setMenuOpen(false); setRecap(true); }}>Share recap</button>
           </div>`}
         </div>
       </div>
@@ -949,7 +951,8 @@ function Dashboard({ theme, toggleTheme }) {
     </button>
     ${find && html`<${Lazy} name="find" part="Find" typed=${find === 'key'} preset=${preset} rangeLabel=${rangeLabel}
       hits=${hits} langs=${data.languages?.stats?.length} camps=${data.campaigns?.stats?.length}
-      onRange=${setPreset} onPage=${(id) => setFocusPage({ id })} onClose=${() => setFind(false)} />`}
+      onRange=${setPreset} onPage=${(id) => setFocusPage({ id })} onRecap=${() => setRecap(true)} onClose=${() => setFind(false)} />`}
+    ${recap && html`<${Lazy} name="recap" part="Recap" onClose=${() => setRecap(false)} />`}
   </div>`;
 }
 
@@ -961,5 +964,5 @@ function App() {
 render(html`<${App} />`, document.getElementById('root'));
 
 // Shared with the modules that load on demand.
-export { PRESETS, html, fmtNum, fmtDay, pad2, addDays, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange,
+export { PRESETS, html, fmtNum, fmtDay, fmtRange, pad2, addDays, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange,
   monotonePath, useWidth, ErrCard, SkeletonCard };

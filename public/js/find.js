@@ -51,5 +51,6 @@ export function Find(p) {
     <ul>${pages.map((x) => html`<li><button onClick=${go(() => p.onPage(x.path_id ?? x.id))}
       aria-label=${`Referrers of ${x.path}`}><span>${x.path}</span><b>${fmtNum(x.count)}</b></button></li>`)}</ul>`}
     ${!secs.length && !pages.length && html`<p class="find-sub">No section or page matches “${q}”.</p>`}
+    <button class="find-recap" onClick=${go(p.onRecap)}>Share recap image of the last 30 days</button>
   </dialog>`;
 }

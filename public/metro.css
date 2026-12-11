@@ -329,6 +329,19 @@ dialog::backdrop{background:rgba(0,32,91,.93)}
 .find li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .find li b{font:400 .8rem var(--mono);color:var(--text-secondary)}
 
+.find-recap{display:block;width:100%;min-height:56px;padding:0 1rem;text-align:left;font-weight:700;color:var(--text);border-top:2px solid var(--text);
+  text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:.3em}
+
+/* ---------- recap (js/recap.js) ---------- */
+dialog.recap{max-width:min(620px,calc(100% - 2rem))}
+.recap-body{padding:var(--pad)}
+.recap canvas{display:block;width:100%;height:auto;border:1px solid var(--border)}
+.recap-acts{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+.recap-acts button{flex:1 1 140px;min-height:48px;font-weight:700;border:2px solid var(--text);color:var(--text)}
+.recap-acts .fill{background:var(--text);color:var(--bg-surface)}
+.recap-acts button:disabled{opacity:.5;cursor:default}
+.recap-note{margin:.8rem 0 0;font-size:.85rem;color:var(--text-secondary)}
+
 /* ---------- skeletons: flat blocks, no shimmer ---------- */
 .sk{background:var(--skeleton-base);background-image:none}
 

@@ -10,6 +10,7 @@
 > - **Year view:** below the other rows, a yellow tile shows the best day, the current and longest streaks, the active days and the visitors since the first day with data. A white tile shows one calendar per month from that first day. Months before it fold into one line. The row loads its code (`public/js/year.js`) and its data (one `/stats/total` call for the last 365 days) when it comes into view.
 > - **Busy days:** above the year view, a ridgeline shows each of the last 30 days with 5 or more visitors, one line per day, hours from left to right. The quiet days add up into one dashed line at the back. A navy tile shows the busiest hour and the number of busy days. The row uses the same `/stats/total` answer as the year view.
 > - **Find:** a square button at the bottom right opens a jump sheet: a search field, the date ranges, one tile per section and the top pages of the range. A page in the list opens its referrers in Top pages. On a desktop, `/` opens the sheet. Esc closes it. The sheet is a modal `<dialog>`, and its code (`public/js/find.js`) loads when it opens.
+> - **Recap image:** **Share recap** in the gear menu or in Find opens a square 1080 × 1080 yellow card of the last 30 days: visitors, the trend, 30 daily bars, the top page, referrer and country, and the best day. Facts with a count under 5 stay off the card. The browser draws the card on a canvas after the fonts load. **Share…** uses the Web Share API with the PNG file, where the browser supports it. **Download PNG** saves the file. The code (`public/js/recap.js`) loads only when the dialog opens.
 > - **Design:** the page uses the Metro system: flat navy, yellow, light-grey and white tiles that touch, a yellow top bar, red only as a signal, and self-hosted Atkinson Hyperlegible Next and Mono fonts (`public/fonts/`). Each tile colour comes from the tile's grid position in `metro.css`. Day is the default and ignores the OS setting. The "Night" word in the top bar (or `?theme=dark`) turns on night. Upstream notes below about Inter, JetBrains Mono, Google Fonts and the system-preference theme do not apply to this fork.
 > - **Deploy:** Workers Builds deploys from `main`. To deploy by hand, run `npx wrangler deploy`. Run the tests with `npm test`.
 
@@ -91,6 +92,7 @@ The dashboard reads GoatCounter's REST API (`/api/v0`) through the Worker on its
 | `GET /api/v0/stats/campaigns` | Campaigns table (when present) | 4 (lazy) |
 | `GET /api/v0/stats/campaigns/{id}` | Campaign referrer drill-down (on click) | on-demand |
 | `GET /api/v0/stats/total` (last 365 days) | Year view and Busy days (one call for both) | lazy (row in view) |
+| `GET /api/v0/stats/toprefs` | Top referrer on the recap image | on-demand (recap) |
 
 **Tiering:** Tier 1 fires on initial load. Tiers 2/3/4 lazy-fetch via `IntersectionObserver` when their section enters the viewport, so the initial network burst is just 3 requests regardless of how many breakdowns the dashboard renders.
 
@@ -107,6 +109,7 @@ This fork serves every file from its own origin. The page has no build step and 
 | `public/js/app.js` | The dashboard: one ES module. It draws the area chart and the donut charts as plain SVG. |
 | `public/js/year.js` | Year view and Busy days. `app.js` imports it when the row comes into view. |
 | `public/js/find.js` | Find sheet. `app.js` imports it when the sheet opens. |
+| `public/js/recap.js` | Recap image. `app.js` imports it when the recap dialog opens. |
 | `public/assets/world-map.js` | Country paths for the map. The page loads it when the Countries row comes into view. |
 | `public/index.html` | Base CSS, the import map and the module preloads |
 | `public/metro.css` | The Metro theme |
