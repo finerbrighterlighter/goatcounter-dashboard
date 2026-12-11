@@ -911,6 +911,7 @@ function Dashboard({ theme, toggleTheme }) {
       </div>`}
     </section>
 
+    <${LazyRow} id="busy" cls="grid-7-3" part="Busy" tick=${refreshTick} />
     <${LazyRow} id="year" cls="grid-3-7" part="Year" tick=${refreshTick} />
 
     <footer class="footer">

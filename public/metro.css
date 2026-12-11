@@ -59,7 +59,8 @@ html[data-theme="dark"]{color-scheme:dark}
 /* light tile (day) */
 .container>section:nth-of-type(1)>:nth-child(3),
 .container>section:nth-of-type(3)>:nth-child(1),
-.container>section:nth-of-type(4)>:nth-child(3){
+.container>section:nth-of-type(4)>:nth-child(3),
+#busy>:nth-child(1){
   --bg:#F2F2F2; --bg-surface:#F2F2F2; --bg-surface-2:#E1E5EE; --border:#B3BCCD;
   --text:#00205B; --text-secondary:#3C5481; --text-muted:#3C5481;
   --accent:#00205B; --accent-hover:#4A78C2; --accent-dim:#E1E5EE; --success:#00205B; --danger:#BA0C2F; --ring:#00205B;
@@ -78,7 +79,8 @@ html[data-theme="dark"]{color-scheme:dark}
 :root[data-theme="dark"] :is(
   .container>section:nth-of-type(1)>:nth-child(3),
   .container>section:nth-of-type(3)>:nth-child(1),
-  .container>section:nth-of-type(4)>:nth-child(3)){
+  .container>section:nth-of-type(4)>:nth-child(3),
+  #busy>:nth-child(1)){
   --bg:#262B36; --bg-surface:#262B36; --bg-surface-2:#313745; --accent-dim:#333A48; --skeleton-base:#333A48; --skeleton-shine:#333A48;
 }
 :root[data-theme="dark"] :is(
@@ -89,7 +91,8 @@ html[data-theme="dark"]{color-scheme:dark}
   .menu,
   .container>section:nth-of-type(1)>:nth-child(3),
   .container>section:nth-of-type(3)>:nth-child(1),
-  .container>section:nth-of-type(4)>:nth-child(3)){
+  .container>section:nth-of-type(4)>:nth-child(3),
+  #busy>:nth-child(1)){
   --border:#4E5566; --text:#FFFFFF; --text-secondary:#BFC5D0; --text-muted:#BFC5D0;
   --accent:#FFDC00; --accent-hover:#FFFFFF; --success:#FFDC00; --danger:#FF8A9B; --ring:#FFDC00;
   --chart-1:#FFDC00; --chart-2:#7C8496; --chart-3:#FFFFFF; --chart-4:#8FB3FF; --chart-5:#6F94DC; --chart-6:#737B8C;
@@ -98,7 +101,8 @@ html[data-theme="dark"]{color-scheme:dark}
 .container>section:nth-of-type(1)>:nth-child(1),
 .container>section:nth-of-type(1)>:nth-child(4),
 .container>section:nth-of-type(3)>:nth-child(2),
-.container>section:nth-of-type(4)>:nth-child(2){
+.container>section:nth-of-type(4)>:nth-child(2),
+#busy>:nth-child(2){
   --bg:#00205B; --bg-surface:#00205B; --bg-surface-2:#1A3A75; --border:#5A6E96;
   --area:#FFFFFF; --area-op:.14;
   --text:#FFFFFF; --text-secondary:#BFC7D6; --text-muted:#BFC7D6;
@@ -285,6 +289,12 @@ a:hover{color:inherit;text-decoration-thickness:3px}
 .months rect{shape-rendering:crispEdges}
 .months .best{fill:var(--yellow);stroke:var(--text);stroke-width:2}
 .months .pre{fill:none;stroke:var(--border);stroke-dasharray:2 2}
+
+/* ---------- busy days (js/year.js): ridgeline ---------- */
+.ridge .ln{fill:var(--bg-surface);stroke:var(--ridge,#4A78C2);stroke-width:1.2}
+.ridge .ln.top{fill:var(--yellow);stroke:var(--text);stroke-width:2}
+.ridge .ln.quiet{fill:none;stroke:var(--text-secondary);stroke-dasharray:3 3}
+:root[data-theme="dark"] .ridge{--ridge:#8FB3FF}
 
 /* ---------- skeletons: flat blocks, no shimmer ---------- */
 .sk{background:var(--skeleton-base);background-image:none}

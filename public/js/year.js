@@ -1,6 +1,6 @@
-// Year view (calendar per month), loaded by js/app.js when the row comes into view.
+// Year view (calendar per month) and Busy days (ridgeline), loaded by js/app.js when the row comes into view.
 import { useState, useEffect, useMemo } from 'preact/hooks';
-import { html, fmtNum, fmtDay, parseYMD, getJSON, rangeQuery, getDateRange, ErrCard, SkeletonCard } from './app.js';
+import { html, fmtNum, fmtDay, pad2, parseYMD, getJSON, rangeQuery, getDateRange, monotonePath, useWidth, ErrCard, SkeletonCard } from './app.js';
 
 // One /stats/total call covers the last 365 days in the site zone, with daily
 // and hourly counts per day. Every row in this file reads the same answer.
@@ -85,4 +85,46 @@ function drawYear(days) {
       ${months}
     </div>
   </div>`;
+}
+
+// Busy days: the last 30 days, one ridge per day with 5 or more visitors.
+// The quiet days add up into one dashed line at the back.
+export const Busy = ({ tick }) => html`<${Row} tick=${tick} titles=${['Busy days', 'Busiest hour']} draw=${drawBusy} />`;
+
+const hourSums = (days) => Array.from({ length: 24 }, (_, k) => days.reduce((s, d) => s + (d.h[k] || 0), 0));
+
+function drawBusy(all) {
+  const days = all.slice(-30), busy = days.filter((d) => d.n >= 5), quiet = days.filter((d) => d.n < 5);
+  const hours = hourSums(days), bh = hours.indexOf(Math.max(...hours)), top = Math.max(0, ...busy.map((d) => d.n));
+  const rows = [...(quiet.length ? [{ h: hourSums(quiet), n: sum(quiet), label: `${quiet.length} quiet`, cls: 'quiet' }] : []),
+    ...busy.map((d) => ({ h: d.h, n: d.n, label: `${wd(d.day)} ${fmtDay(d.day)}`, cls: d.n === top ? 'top' : '' }))];
+  return html`<div class="card">
+    <div class="card-header"><div><h3 class="card-title">Busy days</h3>
+      <p class="card-subtitle">Last 30 days. Hours left to right, height is visitors in that hour.</p></div></div>
+    ${busy.length ? html`<${Ridge} rows=${rows} />` : html`<div class="empty-state">No day in the last 30 days had 5 or more visitors.</div>`}
+  </div>
+  <div class="card">
+    <p class="kpi-label">Busiest hour</p>
+    <div class="kpi-value">${hours[bh] ? pad2(bh) + ':00' : '—'}</div>
+    <div class="kpi-sub">site time zone, last 30 days</div>
+    <p class="kpi-label" style="margin-top:1.2rem">Busy days</p>
+    <div class="kpi-value">${busy.length}</div>
+    <div class="kpi-sub">of 30 days had 5 or more visitors${quiet.length ? `; ${quiet.length} quiet days fold into the dashed line` : ''}</div>
+  </div>`;
+}
+
+function Ridge({ rows }) {
+  const [ref, W] = useWidth();
+  const L = 112, R = 6, step = 30, peak = 90, hmax = Math.max(1, ...rows.flatMap((r) => r.h));
+  const top = Math.max(8, ...rows.map((r, i) => Math.max(0, ...r.h) / hmax * peak - i * step)) + 6;
+  const H = top + step * (rows.length - 1) + 24, x = (k) => L + k / 23 * (W - L - R);
+  return html`<div ref=${ref}>${W > 0 && html`<svg class="chart ridge" width=${W} height=${H} role="img"
+    aria-label=${rows.map((r) => `${r.label}: ${r.n}`).join(', ')}>
+    ${rows.map((r, i) => {
+      const base = top + i * step, d = monotonePath(r.h.map((v, k) => [x(k), base - v / hmax * peak]));
+      return html`<path class=${'ln ' + r.cls} d=${`${d}L${x(23)},${base}L${L},${base}Z`}><title>${r.label}: ${r.n}</title></path>
+        <text x="0" y=${base}>${r.label}</text><text x=${L - 8} y=${base} text-anchor="end">${r.n}</text>`;
+    })}
+    ${(W - L > 360 ? [0, 6, 12, 18, 23] : [0, 6, 12, 18]).map((h) => html`<text x=${x(h)} y=${H - 4} text-anchor=${h ? (h === 23 ? 'end' : 'middle') : 'start'}>${pad2(h)}:00</text>`)}
+  </svg>`}</div>`;
 }
