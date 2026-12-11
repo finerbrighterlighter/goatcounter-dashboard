@@ -3,18 +3,30 @@ import { useState, useEffect, useMemo } from 'preact/hooks';
 import { html, fmtNum, fmtDay, pad2, parseYMD, getJSON, rangeQuery, getDateRange, monotonePath, useWidth, ErrCard, SkeletonCard } from './app.js';
 
 // One /stats/total call covers the last 365 days in the site zone, with daily
-// and hourly counts per day. Every row in this file reads the same answer.
-let cache = {};
+// and hourly counts per day. Every row in this file reads the same answer, and a
+// Retry in one row loads it again for all rows.
+let cur = null; // { tick, p }: the answer for this refresh tick
+const subs = new Set();
+function fetchDays(tick, force) {
+  if (!force && cur && cur.tick === tick) return cur.p;
+  const p = getJSON(`/api/v0/stats/total?${rangeQuery(getDateRange('365d'))}`)
+    .then((r) => ({ days: (r.stats || []).map((d) => ({ day: d.day.slice(0, 10), n: d.daily || 0, h: d.hourly || [] })) }),
+      (e) => ({ error: e.message }));
+  cur = { tick, p };
+  subs.forEach((set) => set(null));
+  p.then((s) => { if (cur.p === p) subs.forEach((set) => set(s)); });
+  return p;
+}
 function useDays(tick) {
   const [s, set] = useState(null);
-  const load = () => {
+  useEffect(() => {
+    subs.add(set);
     set(null);
-    if (!cache[tick]) cache = { [tick]: getJSON(`/api/v0/stats/total?${rangeQuery(getDateRange('365d'))}`) };
-    cache[tick].then((r) => set({ days: (r.stats || []).map((d) => ({ day: d.day.slice(0, 10), n: d.daily || 0, h: d.hourly || [] })) }),
-      (e) => { delete cache[tick]; set({ error: e.message }); });
-  };
-  useEffect(load, [tick]);
-  return [s, load];
+    const p = fetchDays(tick);
+    p.then((v) => { if (cur.p === p) set(v); });
+    return () => subs.delete(set);
+  }, [tick]);
+  return [s, () => fetchDays(tick, true)];
 }
 
 const fmt = (ymd, o) => new Date(parseYMD(ymd)).toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
