@@ -4,9 +4,9 @@
 >
 > This fork serves the dashboard from a Cloudflare Worker at its own origin, with no connect screen.
 >
-> - **What changed:** a Worker (`src/worker.js`) proxies `GET /api/v0/stats/*` to GoatCounter and adds the API token on the server. The page (`public/index.html`) talks to its own origin and loads its scripts with SRI hashes. `public/metro.css` restyles the page.
+> - **What changed:** a Worker (`src/worker.js`) proxies `GET /api/v0/stats/*` to GoatCounter and adds the API token on the server. The page (`public/index.html`, `public/js/app.js`) talks to its own origin and loads all its scripts from its own origin. `public/metro.css` restyles the page.
 > - **Data stays server-side:** the token lives in a Cloudflare Secrets Store binding (`GOATCOUNTER_TOKEN`) and never reaches the browser. Only read-only stats paths are allowed. Responses are cached at the edge for 1 hour (browsers get `no-store`). Each IP gets 60 calls per minute, and uncached calls to GoatCounter are capped at 240 per minute overall. The Worker retries an upstream 404 once, because hosted GoatCounter sometimes returns a stray 404 on `/stats/total`. The client asks for page referrers at `/stats/refs/{id}`, and the Worker maps that to `/stats/hits/{id}`, because the EasyPrivacy rule `://analytics.*/hits/` blocks the original path.
-> - **Client:** the page sends plain GET requests to its own origin. Each load tier sends its requests in parallel, with no queue and no gap. The Worker does the rate limiting and the caching, so the page keeps no response cache. The page tries a request again once only after a network error. The connect screen, the API key entry and demo mode are removed. Upstream notes below about these features do not apply to this fork.
+> - **Client:** the page sends plain GET requests to its own origin. Each load tier sends its requests in parallel, with no queue and no gap. The Worker does the rate limiting and the caching, so the page keeps no response cache. The page tries a request again once only after a network error. The page calculates the date presets in the site time zone. The constant `SITE_TZ` in `public/js/app.js` sets the zone (`Asia/Bangkok`). Keep it equal to the time zone in the GoatCounter site settings. The page sends `start` and `end` as UTC instants of the site-zone day boundaries. A custom range that crosses a calendar year shows the year on both dates. The connect screen, the API key entry and demo mode are removed. Upstream notes below about these features do not apply to this fork.
 > - **Design:** the page uses the Metro system: flat navy, yellow, light-grey and white tiles that touch, a yellow top bar, red only as a signal, and self-hosted Atkinson Hyperlegible Next and Mono fonts (`public/fonts/`). Each tile colour comes from the tile's grid position in `metro.css`. Day is the default and ignores the OS setting. The "Night" word in the top bar (or `?theme=dark`) turns on night. Upstream notes below about Inter, JetBrains Mono, Google Fonts and the system-preference theme do not apply to this fork.
 > - **Deploy:** Workers Builds deploys from `main`. To deploy by hand, run `npx wrangler deploy`. Run the tests with `npm test`.
 
@@ -27,7 +27,7 @@ An open-source alternative dashboard for [GoatCounter](https://www.goatcounter.c
 - **Per-card retry:** if a card fails, one click loads that card again. The error banner names the failed cards and has a **Retry all** button.
 - **Loading indicator:** "Loading X of Y..." while fetching, "Updated Xs ago" when idle.
 - **Fully responsive:** single column on mobile, two-column on tablet, full grid on desktop.
-- **Zero build step:** single `index.html`, React + Recharts loaded from CDN. Open in a browser and it works.
+- **Zero build step:** Preact and htm, served from `public/vendor/`. The browser runs the files as they are. No CDN.
 - **Privacy-first:** your API key is stored only in your browser's localStorage. Nothing is sent anywhere except the GoatCounter API directly.
 - **Accessible:** proper ARIA roles, keyboard navigation, focus indicators, and skeleton loading states.
 
@@ -94,20 +94,20 @@ The dashboard reads GoatCounter's REST API (`/api/v0`) through the Worker on its
 
 ## 🛠️ Tech Stack
 
-Five scripts loaded from unpkg, in the order the page needs them:
+This fork serves every file from its own origin. The page has no build step and loads no script from a CDN.
 
-- **React 18** + **ReactDOM 18** (UMD)
-- **prop-types 15** (UMD): required at runtime by Recharts' UMD build. Recharts treats `PropTypes` as an external global; without this script tag the chart layer crashes during init.
-- **Recharts 2:** area chart for traffic, donut charts for browsers/OS/devices, horizontal bar lists for countries and languages
-- **Babel Standalone:** in-browser JSX compilation
+| File | What it does |
+|---|---|
+| `public/vendor/preact.js`, `hooks.js` | [Preact](https://preactjs.com/) 10 with hooks, MIT (`vendor/LICENSE-preact.txt`) |
+| `public/vendor/htm.js` | [htm](https://github.com/developit/htm) 3: JSX-like tagged templates, no compile step, Apache-2.0 (`vendor/LICENSE-htm.txt`) |
+| `public/js/app.js` | The dashboard: one ES module. It draws the area chart and the donut charts as plain SVG. |
+| `public/assets/world-map.js` | Country paths for the map. The page loads it when the Countries row comes into view. |
+| `public/index.html` | Base CSS, the import map and the module preloads |
+| `public/metro.css` | The Metro theme |
 
-Plus:
+The vendor files are the same files that upstream ships in `vendor/`. An import map in `index.html` maps `preact`, `preact/hooks` and `htm` to them. The browser needs import map support (Chrome 89, Firefox 108, Safari 16.4 or later).
 
-- **Inter** + **JetBrains Mono** from Google Fonts
-- Plain CSS with custom properties for theming, no Tailwind, no preprocessor, no bundler
-- One generated static asset: `assets/world-map.js`, country path data for the choropleth, regenerated only when the underlying dataset changes via `scripts/build-world-map.js`
-
-The dashboard itself is a single `index.html`. No runtime build step.
+`assets/world-map.js` is generated by `scripts/build-world-map.js`. Run the script only when the country dataset changes.
 
 ## 📊 Project Status
 
@@ -134,7 +134,7 @@ Ideas for the future: CSV export, multi-site switcher, real-time mode, stale-whi
 PRs welcome. For most changes the flow is:
 
 1. Fork and clone.
-2. Edit `index.html`.
+2. Edit `public/js/app.js` (or `public/index.html` for base CSS).
 3. Open it in a browser to test.
 4. Open a PR.
 
@@ -145,12 +145,12 @@ The only piece of the repo that needs Node is `scripts/`, which regenerates `ass
 These keep the dashboard simple and trustworthy. PRs that violate them are unlikely to be merged:
 
 - **No runtime build step.** The dashboard runs in the browser as-is. The single static asset that's "built" (`assets/world-map.js`) is regenerated only when the underlying country dataset needs updating, via `scripts/build-world-map.js`. Routine code changes don't need npm. The dashboard itself never sees Node.
-- **No new runtime dependencies** beyond the five already loaded from a CDN (React, ReactDOM, prop-types, Recharts, Babel-standalone). `prop-types` looks unused if you grep the source, but Recharts' UMD build calls it during module init; removing the script tag silently breaks all charts. Adding another script tag needs a strong reason and an issue to discuss it first.
+- **No new runtime dependencies** beyond Preact, Preact hooks and htm in `public/vendor/`. Do not load scripts from a CDN. Adding another script needs a strong reason and an issue to discuss it first.
 - **No analytics, telemetry, or tracking.** This is a privacy-friendly dashboard for a privacy-friendly analytics tool, it cannot phone home. The only network calls allowed are to the user's GoatCounter instance.
 - **No backend.** No server-side proxy, no serverless function, no edge worker. Everything must run in the browser against the GoatCounter API directly.
 - **Credentials stay local.** API keys live in `localStorage` and only travel to the user's GoatCounter site over HTTPS. Never log them, never send them anywhere else.
 - **Keep it deployable to GitHub Pages.** Anything that breaks plain static hosting (relative paths, framework conventions, etc.) is out of scope.
-- **Match the existing style.** Plain CSS with custom properties, no Tailwind / styled-components / CSS-in-JS. React function components with hooks. No class components.
+- **Match the existing style.** Plain CSS with custom properties, no Tailwind / styled-components / CSS-in-JS. Preact function components with hooks and htm templates. No class components.
 
 Bug reports and feature ideas: [GitHub Issues](https://github.com/abhishekhsingh/goatcounter-dashboard/issues).
 

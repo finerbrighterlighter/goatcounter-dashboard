@@ -144,7 +144,14 @@ Self-hosted instances can adjust rate limits with the `-ratelimit` flag on `goat
 
 ### Traffic chart shows wrong timezone / shifted hours
 
-GoatCounter returns hourly data bucketed in your *site's* configured timezone, not UTC. The dashboard passes this data through as-is. If hours look shifted, check your site's timezone setting in GoatCounter (Settings → Site tab).
+GoatCounter puts hours and days in the time zone of the site, not in UTC. The dashboard shows this data as it comes.
+
+The dashboard calculates Today, 7d, 30d, 90d, All and Custom in the site time zone. The constant `SITE_TZ` in `public/js/app.js` sets this zone (`Asia/Bangkok`). The browser time zone has no effect.
+
+If hours look shifted, or a day starts at the wrong hour:
+
+1. Open the GoatCounter site settings (Settings → Site tab) and read the time zone.
+2. Set `SITE_TZ` to the same IANA zone name, for example `Europe/Oslo`.
 
 ### World map doesn't show small countries (Singapore, Monaco, Vatican, etc.)
 
@@ -166,13 +173,13 @@ This was a bug in earlier versions that has been fixed. If you still see it, cle
 
 ### Dashboard looks broken or won't load at all
 
-The dashboard requires a modern browser with ES2020+ support:
+The dashboard needs a browser with ES modules and import maps:
 
 | Browser | Minimum version |
 |---------|----------------|
-| Chrome / Edge | 80+ |
-| Firefox | 78+ |
-| Safari | 13+ |
+| Chrome / Edge | 89+ |
+| Firefox | 108+ |
+| Safari | 16.4+ |
 
 If using **Brave**, Brave Shields may block GoatCounter domains by default, same issue as ad blockers. Disable shields for the dashboard page.
 
