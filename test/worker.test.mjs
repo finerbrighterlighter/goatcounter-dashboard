@@ -6,8 +6,10 @@ const BASE = "https://analytics.htunteza.com";
 const UP = "https://finerbrighterlighter.goatcounter.com";
 let calls, upstream, limitOk, limitKeys, globalOk, globalKeys, store;
 
+const PLACE = "https://htunteza.com/data/place.json";
 const env = () => ({
   GOATCOUNTER_URL: UP,
+  PLACE_URL: PLACE,
   GOATCOUNTER_TOKEN: { get: async () => "tok" },
   API_LIMITER: { limit: async ({ key }) => (limitKeys.push(key), { success: limitOk }) },
   API_LIMITER_GLOBAL: { limit: async ({ key }) => (globalKeys.push(key), { success: globalOk }) },
@@ -178,4 +180,120 @@ test("fetch falls back to assets outside /api/", async () => {
   const e = { ...env(), ASSETS: { fetch: async () => new Response("asset") } };
   const res = await worker.fetch(new Request(BASE + "/"), e, {});
   assert.equal(await res.text(), "asset");
+});
+
+// ---- /api/site: the place time zone (place.json) and GoatCounter's own zone (/me) ----
+const ME = { user: { id: 1, email: "owner@example.com", settings: { timezone: "TH.Asia/Bangkok", api_token: "secret" } }, token: "tok2" };
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
+const today = () => new Date().toISOString().slice(0, 10);
+const shift = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const route = ({ place = { zone: "Asia/Bangkok", city: "Bangkok" }, me = ME } = {}) => (req) => {
+  if (req.url === PLACE) return typeof place === "function" ? place() : json(place);
+  if (req.url === `${UP}/api/v0/me`) return typeof me === "function" ? me() : json(me);
+  return new Response("?", { status: 500 });
+};
+
+test("site returns place zone, city and GoatCounter zone", async () => {
+  upstream = route();
+  const res = await get("/api/site");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Cache-Control"), "no-store");
+  assert.match(res.headers.get("Content-Type"), /application\/json/);
+  assert.deepEqual(await res.json(), { tz: "Asia/Bangkok", gcTz: "Asia/Bangkok", city: "Bangkok" });
+  const me = calls.find((c) => c.url === `${UP}/api/v0/me`);
+  assert.equal(me.headers.get("Authorization"), "Bearer tok");
+});
+
+test("site never leaks /me fields", async () => {
+  upstream = route();
+  const res = await get("/api/site");
+  const body = await res.text();
+  assert.deepEqual(Object.keys(JSON.parse(body)).sort(), ["city", "gcTz", "tz"]);
+  for (const s of ["owner@example.com", "secret", "tok2", "TH."]) assert.ok(!body.includes(s), s);
+});
+
+test("site applies a move whose date has come", async () => {
+  upstream = route({ place: { zone: "Asia/Bangkok", city: "Bangkok", moves: [
+    { from: shift(-30), zone: "Europe/Berlin", city: "Berlin" },
+    { from: today(), zone: "Europe/Oslo", city: "Trondheim" },
+    { from: shift(400), zone: "America/New_York", city: "New York" },
+  ] } });
+  const r = await (await get("/api/site")).json();
+  assert.equal(r.tz, "Europe/Oslo");
+  assert.equal(r.city, "Trondheim");
+});
+
+test("site ignores a move in the future", async () => {
+  upstream = route({ place: { zone: "Asia/Bangkok", city: "Bangkok", moves: [{ from: shift(1), zone: "Europe/Oslo", city: "Trondheim" }] } });
+  const r = await (await get("/api/site")).json();
+  assert.equal(r.tz, "Asia/Bangkok");
+  assert.equal(r.city, "Bangkok");
+});
+
+test("site drops invalid zones", async () => {
+  upstream = route({ place: { zone: "Mars/Olympus", city: "Olympus" }, me: { user: { settings: { timezone: "XX.Not/AZone" } } } });
+  const r = await (await get("/api/site")).json();
+  assert.deepEqual(r, { tz: null, gcTz: null, city: "Olympus" });
+});
+
+test("site skips a move with an invalid zone", async () => {
+  upstream = route({ place: { zone: "Asia/Bangkok", city: "Bangkok", moves: [{ from: shift(-1), zone: "Nowhere/Land", city: "Nowhere" }] } });
+  const r = await (await get("/api/site")).json();
+  assert.equal(r.tz, "Asia/Bangkok");
+  assert.equal(r.city, "Bangkok");
+});
+
+test("site accepts a GoatCounter zone without country prefix", async () => {
+  upstream = route({ me: { user: { settings: { timezone: "Europe/Oslo" } } } });
+  assert.equal((await (await get("/api/site")).json()).gcTz, "Europe/Oslo");
+});
+
+test("site: place failure gives null place fields", async () => {
+  for (const place of [() => { throw new TypeError("down"); }, () => new Response("x", { status: 500 }), () => new Response("not json")]) {
+    store.clear();
+    upstream = route({ place });
+    const res = await get("/api/site");
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { tz: null, gcTz: "Asia/Bangkok", city: null });
+  }
+});
+
+test("site: GoatCounter failure gives null gcTz", async () => {
+  for (const me of [() => { throw new TypeError("down"); }, () => new Response("bad token", { status: 401 }), () => json({})]) {
+    store.clear();
+    upstream = route({ me });
+    const res = await get("/api/site");
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { tz: "Asia/Bangkok", gcTz: null, city: "Bangkok" });
+  }
+});
+
+test("site is edge-cached for an hour", async () => {
+  upstream = route();
+  const a = await get("/api/site");
+  const n = calls.length;
+  const b = await get("/api/site?x=1");
+  assert.equal(n, 2);
+  assert.equal(calls.length, n);
+  assert.equal(a.headers.get("X-Analytics-Cache"), "MISS");
+  assert.equal(b.headers.get("X-Analytics-Cache"), "HIT");
+  assert.equal(b.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await b.json(), await a.json());
+  assert.match(store.get(BASE + "/api/site").headers.get("Cache-Control"), /public, max-age=3600/);
+});
+
+test("site uses the per-ip limiter", async () => {
+  limitOk = false;
+  upstream = route();
+  const res = await get("/api/site", { headers: { "CF-Connecting-IP": "203.0.113.9" } });
+  assert.equal(res.status, 429);
+  assert.equal(calls.length, 0);
+  assert.deepEqual(limitKeys, ["203.0.113.9"]);
+});
+
+test("site only answers GET; /api/v0/me stays 404", async () => {
+  assert.equal((await get("/api/site", { method: "POST" })).status, 405);
+  assert.equal((await get("/api/v0/me")).status, 404);
+  assert.equal((await get("/api/site/x")).status, 404);
+  assert.equal(calls.length, 0);
 });

@@ -33,18 +33,65 @@ function allowedPath(pathname) {
   return `/api/v0/stats/${up}/${encodeURIComponent(id)}`;
 }
 
-export async function handleApi(request, env, ctx, cache) {
-  if (request.method !== "GET") return text("Method not allowed", 405, { Allow: "GET" });
+// ---- /api/site: which time zone the page counts days in ----
+// tz and city come from the public place.json (PLACE_URL); gcTz is the zone in the
+// GoatCounter user settings. Only these three fields leave the Worker.
 
-  const url = new URL(request.url);
-  const path = allowedPath(url.pathname);
-  if (!path) return text("Not found", 404);
+// An IANA zone name the runtime knows, else null.
+function validZone(z) {
+  if (typeof z !== "string" || !z) return null;
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: z });
+    return z;
+  } catch {
+    return null;
+  }
+}
 
-  const key = request.headers.get("CF-Connecting-IP") || "unknown";
-  const { success } = await env.API_LIMITER.limit({ key });
-  if (!success) return text("Too many requests", 429, { "Retry-After": "60" });
+async function getJSONOrNull(url, init) {
+  try {
+    const res = await fetch(url, init);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
 
-  const cacheKey = new Request(request.url);
+// Base zone, then each move whose `from` date (UTC calendar date, YYYY-MM-DD) is
+// today or earlier; the latest such move wins. A move with an invalid zone is skipped.
+async function placeZone(env) {
+  const p = env.PLACE_URL ? await getJSONOrNull(env.PLACE_URL) : null;
+  if (!p || typeof p !== "object") return { tz: null, city: null };
+  const today = new Date().toISOString().slice(0, 10);
+  let tz = validZone(p.zone), city = typeof p.city === "string" ? p.city : null;
+  const moves = (Array.isArray(p.moves) ? p.moves : [])
+    .filter((m) => m && /^\d{4}-\d{2}-\d{2}$/.test(m.from) && m.from <= today && validZone(m.zone))
+    .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  const last = moves[moves.length - 1];
+  if (last) {
+    tz = last.zone;
+    city = typeof last.city === "string" ? last.city : null;
+  }
+  return { tz, city };
+}
+
+// GoatCounter stores the zone as "TH.Asia/Bangkok"; strip the country code
+// as upstream js/util.js validTZ does.
+async function goatcounterZone(env) {
+  const me = await getJSONOrNull(env.GOATCOUNTER_URL + "/api/v0/me", {
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${await env.GOATCOUNTER_TOKEN.get()}` },
+  });
+  const raw = me && me.user && me.user.settings && me.user.settings.timezone;
+  return validZone(typeof raw === "string" ? raw.replace(/^[A-Za-z]{2}\./, "") : null);
+}
+
+async function siteInfo(env) {
+  const [place, gcTz] = await Promise.all([placeZone(env), goatcounterZone(env).catch(() => null)]);
+  return { tz: place.tz, gcTz, city: place.city };
+}
+
+// Edge copy lives an hour; browsers always get no-store.
+async function cached(cache, cacheKey, make) {
   const hit = await cache.match(cacheKey);
   if (hit) {
     const res = new Response(hit.body, hit);
@@ -52,7 +99,41 @@ export async function handleApi(request, env, ctx, cache) {
     res.headers.set("X-Analytics-Cache", "HIT");
     return res;
   }
+  return make();
+}
 
+export async function handleApi(request, env, ctx, cache) {
+  if (request.method !== "GET") return text("Method not allowed", 405, { Allow: "GET" });
+
+  const url = new URL(request.url);
+  const site = url.pathname === "/api/site";
+  const path = site ? null : allowedPath(url.pathname);
+  if (!site && !path) return text("Not found", 404);
+
+  const key = request.headers.get("CF-Connecting-IP") || "unknown";
+  const { success } = await env.API_LIMITER.limit({ key });
+  if (!success) return text("Too many requests", 429, { "Retry-After": "60" });
+
+  if (site) {
+    // One cache entry, whatever the query string.
+    const cacheKey = new Request(new URL("/api/site", url).toString());
+    return cached(cache, cacheKey, async () => {
+      const global = await env.API_LIMITER_GLOBAL.limit({ key: "global" });
+      if (!global.success) return text("Too many requests", 429, { "Retry-After": "60" });
+      const body = JSON.stringify(await siteInfo(env));
+      const stored = new Response(body, {
+        headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${TTL}` },
+      });
+      await cache.put(cacheKey, stored);
+      return text(body, 200, { "Content-Type": "application/json", "X-Analytics-Cache": "MISS" });
+    });
+  }
+
+  const cacheKey = new Request(request.url);
+  return cached(cache, cacheKey, () => proxy(env, path + url.search, cache, cacheKey));
+}
+
+async function proxy(env, upPath, cache, cacheKey) {
   // Global cap on upstream calls; cached hits above are never limited here.
   const global = await env.API_LIMITER_GLOBAL.limit({ key: "global" });
   if (!global.success) return text("Too many requests", 429, { "Retry-After": "60" });
@@ -60,7 +141,7 @@ export async function handleApi(request, env, ctx, cache) {
   let upstream;
   try {
     const call = async () =>
-      fetch(env.GOATCOUNTER_URL + path + url.search, {
+      fetch(env.GOATCOUNTER_URL + upPath, {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${await env.GOATCOUNTER_TOKEN.get()}`,
