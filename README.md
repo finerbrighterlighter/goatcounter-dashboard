@@ -7,6 +7,7 @@
 > - **What changed:** a Worker (`src/worker.js`) proxies `GET /api/v0/stats/*` to GoatCounter and adds the API token on the server. The page (`public/index.html`, `public/js/app.js`) talks to its own origin and loads all its scripts from its own origin. `public/metro.css` restyles the page.
 > - **Data stays server-side:** the token lives in a Cloudflare Secrets Store binding (`GOATCOUNTER_TOKEN`) and never reaches the browser. Only read-only stats paths are allowed. Responses are cached at the edge for 1 hour (browsers get `no-store`). Each IP gets 60 calls per minute, and uncached calls to GoatCounter are capped at 240 per minute overall. The Worker retries an upstream 404 once, because hosted GoatCounter sometimes returns a stray 404 on `/stats/total`. The client asks for page referrers at `/stats/refs/{id}`, and the Worker maps that to `/stats/hits/{id}`, because the EasyPrivacy rule `://analytics.*/hits/` blocks the original path.
 > - **Client:** the page sends plain GET requests to its own origin. Each load tier sends its requests in parallel, with no queue and no gap. The Worker does the rate limiting and the caching, so the page keeps no response cache. The page tries a request again once only after a network error. The page calculates the date presets in the site time zone. The constant `SITE_TZ` in `public/js/app.js` sets the zone (`Asia/Bangkok`). Keep it equal to the time zone in the GoatCounter site settings. The page sends `start` and `end` as UTC instants of the site-zone day boundaries. A custom range that crosses a calendar year shows the year on both dates. The page cuts a custom end date after today back to today. A start date after the end date marks the start field red and the page keeps the 7-day range. The connect screen, the API key entry and demo mode are removed. Upstream notes below about these features do not apply to this fork.
+> - **Year view:** below the other rows, a yellow tile shows the best day, the current and longest streaks, the active days and the visitors since the first day with data. A white tile shows one calendar per month from that first day. Months before it fold into one line. The row loads its code (`public/js/year.js`) and its data (one `/stats/total` call for the last 365 days) when it comes into view.
 > - **Design:** the page uses the Metro system: flat navy, yellow, light-grey and white tiles that touch, a yellow top bar, red only as a signal, and self-hosted Atkinson Hyperlegible Next and Mono fonts (`public/fonts/`). Each tile colour comes from the tile's grid position in `metro.css`. Day is the default and ignores the OS setting. The "Night" word in the top bar (or `?theme=dark`) turns on night. Upstream notes below about Inter, JetBrains Mono, Google Fonts and the system-preference theme do not apply to this fork.
 > - **Deploy:** Workers Builds deploys from `main`. To deploy by hand, run `npx wrangler deploy`. Run the tests with `npm test`.
 
@@ -87,6 +88,7 @@ The dashboard reads GoatCounter's REST API (`/api/v0`) through the Worker on its
 | `GET /api/v0/stats/languages` | Languages chart | 3 (lazy) |
 | `GET /api/v0/stats/campaigns` | Campaigns table (when present) | 4 (lazy) |
 | `GET /api/v0/stats/campaigns/{id}` | Campaign referrer drill-down (on click) | on-demand |
+| `GET /api/v0/stats/total` (last 365 days) | Year view | lazy (row in view) |
 
 **Tiering:** Tier 1 fires on initial load. Tiers 2/3/4 lazy-fetch via `IntersectionObserver` when their section enters the viewport, so the initial network burst is just 3 requests regardless of how many breakdowns the dashboard renders.
 
@@ -101,6 +103,7 @@ This fork serves every file from its own origin. The page has no build step and 
 | `public/vendor/preact.js`, `hooks.js` | [Preact](https://preactjs.com/) 10 with hooks, MIT (`vendor/LICENSE-preact.txt`) |
 | `public/vendor/htm.js` | [htm](https://github.com/developit/htm) 3: JSX-like tagged templates, no compile step, Apache-2.0 (`vendor/LICENSE-htm.txt`) |
 | `public/js/app.js` | The dashboard: one ES module. It draws the area chart and the donut charts as plain SVG. |
+| `public/js/year.js` | Year view. `app.js` imports it when the row comes into view. |
 | `public/assets/world-map.js` | Country paths for the map. The page loads it when the Countries row comes into view. |
 | `public/index.html` | Base CSS, the import map and the module preloads |
 | `public/metro.css` | The Metro theme |

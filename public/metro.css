@@ -48,6 +48,7 @@ html[data-theme="dark"]{color-scheme:dark}
 .container>section:nth-of-type(1)>:nth-child(2),
 .container>section:nth-of-type(4)>:nth-child(1),
 .container>section:nth-of-type(6) .card,
+#year>:nth-child(2),
 .menu{
   --bg:#FFFFFF; --bg-surface:#FFFFFF; --bg-surface-2:#EEF1F6; --border:#B3BCCD;
   --text:#00205B; --text-secondary:#3C5481; --text-muted:#3C5481;
@@ -70,6 +71,7 @@ html[data-theme="dark"]{color-scheme:dark}
   .container>section:nth-of-type(1)>:nth-child(2),
   .container>section:nth-of-type(4)>:nth-child(1),
   .container>section:nth-of-type(6) .card,
+  #year>:nth-child(2),
   .menu){
   --bg:#171B24; --bg-surface:#171B24; --bg-surface-2:#232836; --accent-dim:#232836; --skeleton-base:#232836; --skeleton-shine:#232836;
 }
@@ -83,6 +85,7 @@ html[data-theme="dark"]{color-scheme:dark}
   .container>section:nth-of-type(1)>:nth-child(2),
   .container>section:nth-of-type(4)>:nth-child(1),
   .container>section:nth-of-type(6) .card,
+  #year>:nth-child(2),
   .menu,
   .container>section:nth-of-type(1)>:nth-child(3),
   .container>section:nth-of-type(3)>:nth-child(1),
@@ -106,6 +109,7 @@ html[data-theme="dark"]{color-scheme:dark}
 /* yellow tile (day and night); also the top bar */
 .container>section:nth-of-type(2)>*,
 .container>section:nth-of-type(5)>*,
+#year>:nth-child(1),
 .topbar{
   --bg:#FFDC00; --bg-surface:#FFDC00; --bg-surface-2:#EBC800; --border:#B39A00;
   --area:#FFFFFF; --area-op:.6;   /* area fill: navy or yellow mixed over yellow reads olive (green) */
@@ -166,10 +170,11 @@ a:hover{color:inherit;text-decoration-thickness:3px}
   .container .grid-3>:nth-child(3){grid-column:1/-1}
 }
 /* phone (760 px and below, Metro's breakpoint): KPIs stay 2x2, the rest one column */
+.grid-3-7{grid-template-columns:3fr 7fr}
 @media (max-width:760px){
-  .container .grid-7-3,.container .grid-3,.container .grid-2{grid-template-columns:minmax(0,1fr)}
+  .container .grid-3-7,.container .grid-7-3,.container .grid-3,.container .grid-2{grid-template-columns:minmax(0,1fr)}
   .container .grid-3>:nth-child(3){grid-column:auto}
-  .container .grid-7-3>*,.container .grid-3>*{padding-left:max(var(--pad),env(safe-area-inset-left));padding-right:max(var(--pad),env(safe-area-inset-right))}
+  .container .grid-3-7>*,.container .grid-7-3>*,.container .grid-3>*{padding-left:max(var(--pad),env(safe-area-inset-left));padding-right:max(var(--pad),env(safe-area-inset-right))}
 }
 
 /* ---------- top bar: the yellow band ---------- */
@@ -263,6 +268,23 @@ a:hover{color:inherit;text-decoration-thickness:3px}
 .map-legend-bar::before,.map-legend-bar::after{content:"";position:absolute;top:0;bottom:0;right:0}
 .map-legend-bar::before{width:66.7%;background:var(--map-2,var(--accent))}
 .map-legend-bar::after{width:33.3%;background:var(--map-3,var(--accent))}
+
+/* ---------- year (js/year.js): facts, one calendar per month ---------- */
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.5rem;margin-top:1rem}
+.facts b{display:block;font:700 1.6rem/1.1 var(--mono)}
+.facts span{font-size:.85rem;color:var(--text-secondary)}
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem .9rem}
+@media (min-width:761px){.months{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.month h4{margin:0 0 .25rem;font-size:.85rem;font-weight:800;display:flex;justify-content:space-between}
+.month h4 span{font:400 .8rem var(--mono);color:var(--text-secondary)}
+.month svg{width:100%;height:auto;display:block}
+.prelaunch{grid-column:1/-1;margin:0;font-size:.85rem;color:var(--text-secondary);border-left:3px solid var(--border);padding-left:.6rem}
+.months{--c0:#EEF1F6;--c1:#C9D3E6;--c2:#8FA6CF;--c3:#4A78C2;--c4:#00205B}
+:root[data-theme="dark"] .months{--c0:#313745;--c1:#3A4A6E;--c2:#4A6FB8;--c3:#8FB3FF;--c4:#FFFFFF}
+.l0{fill:var(--c0)}.l1{fill:var(--c1)}.l2{fill:var(--c2)}.l3{fill:var(--c3)}.l4{fill:var(--c4)}
+.months rect{shape-rendering:crispEdges}
+.months .best{fill:var(--yellow);stroke:var(--text);stroke-width:2}
+.months .pre{fill:none;stroke:var(--border);stroke-dasharray:2 2}
 
 /* ---------- skeletons: flat blocks, no shimmer ---------- */
 .sk{background:var(--skeleton-base);background-image:none}

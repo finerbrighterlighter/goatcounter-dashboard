@@ -153,6 +153,10 @@ If hours look shifted, or a day starts at the wrong hour:
 1. Open the GoatCounter site settings (Settings → Site tab) and read the time zone.
 2. Set `SITE_TZ` to the same IANA zone name, for example `Europe/Oslo`.
 
+### Year view says "site not live yet" for months with visitors
+
+The year view starts at the first day with visitors in the last 365 days. It does not know the real launch date. If the site had visitors more than 365 days ago, the row shows no "not live" line and counts "visitors in 12 months".
+
 ### World map doesn't show small countries (Singapore, Monaco, Vatican, etc.)
 
 The choropleth uses Natural Earth 110m resolution for fast loading. Microstate boundaries don't exist at this scale. These countries still appear in the **country list** below the map with their flag and visitor count.
@@ -218,7 +222,7 @@ The Worker caches each answer at the edge for 1 hour, so later loads are faster.
 
 ### Persistent rate limit errors (429)
 
-The Worker allows 60 requests per minute for each IP address. A full page load sends 9 requests. The Worker answers a request over the limit with HTTP 429 and `Retry-After: 60`. The page does not try a 429 again by itself, because a short wait does not help.
+The Worker allows 60 requests per minute for each IP address. A full page load sends 10 requests, the year view included. The Worker answers a request over the limit with HTTP 429 and `Retry-After: 60`. The page does not try a 429 again by itself, because a short wait does not help.
 
 - **Many reloads in one minute:** wait one minute, then click **Retry all**.
 - **Self-hosted GoatCounter:** increase the rate limit with the `-ratelimit` flag on `goatcounter serve`.

@@ -60,7 +60,7 @@ const customOk = (a, b, today) => !!(a && b) && a <= (b < today ? b : today);
 
 // N-day presets cover N calendar days in SITE_TZ, today included. The API gets
 // the instants of the site-zone day boundaries; the end is the current hour.
-const SPAN = { '7d': 7, '30d': 30, '90d': 90 };
+const SPAN = { '7d': 7, '30d': 30, '90d': 90, '365d': 365 };
 function getDateRange(preset, customStart, customEnd) {
   const now = new Date();
   now.setUTCMinutes(0, 0, 0);
@@ -192,6 +192,15 @@ async function getJSON(endpoint, retry = true) {
   return res.json();
 }
 const rangeQuery = (r) => `start=${encodeURIComponent(r.start)}&end=${encodeURIComponent(r.end)}`;
+
+// Code not needed on first paint loads on demand (js/year.js, ...).
+const mods = {};
+const lazy = (name) => mods[name] || (mods[name] = import(`./${name}.js`).catch((e) => { delete mods[name]; throw e; }));
+function Lazy({ name, part, fallback = null, ...p }) {
+  const [m, setM] = useState(null);
+  useEffect(() => { lazy(name).then(setM, () => {}); }, [name]);
+  return m ? html`<${m[part]} ...${p} />` : fallback;
+}
 
 // ============================================================
 // HOOKS
@@ -660,6 +669,15 @@ function DateField({ value, onChange, label, bad }) {
     onInput=${(e) => { const v = e.target.value; setDraft(v); if (valid(v)) onChange(v); }} />`;
 }
 
+// A two-tile row whose code and data load when it comes into view.
+function LazyRow({ id, cls, part, ...p }) {
+  const [ref, inView] = useInView();
+  const sk = html`<${SkeletonCard} /><${SkeletonCard} />`;
+  return html`<section id=${id} ref=${ref} class=${'grid ' + cls}>
+    ${inView ? html`<${Lazy} name="year" part=${part} fallback=${sk} ...${p} />` : sk}
+  </section>`;
+}
+
 // ============================================================
 // DASHBOARD
 // ============================================================
@@ -893,6 +911,8 @@ function Dashboard({ theme, toggleTheme }) {
       </div>`}
     </section>
 
+    <${LazyRow} id="year" cls="grid-3-7" part="Year" tick=${refreshTick} />
+
     <footer class="footer">
       Visitor stats for htunteza.com · GoatCounter's default dashboard: <a href="https://stats.htunteza.com" target="_blank" rel="noopener noreferrer">stats.htunteza.com</a>
       <br />
@@ -912,3 +932,7 @@ function App() {
 }
 
 render(html`<${App} />`, document.getElementById('root'));
+
+// Shared with the modules that load on demand.
+export { html, fmtNum, fmtDay, pad2, addDays, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange,
+  monotonePath, useWidth, ErrCard, SkeletonCard };
