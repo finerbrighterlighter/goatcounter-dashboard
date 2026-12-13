@@ -159,7 +159,7 @@ If hours look shifted, or a day starts at the wrong hour:
 1. Open `https://analytics.htunteza.com/api/site` and read `tz` and `gcTz`.
 2. If `tz` is wrong, correct `zone` or `moves` in `place.json`.
 3. If `gcTz` differs from `tz`, open the GoatCounter preferences (`/user/pref`) and set Timezone to the `tz` zone.
-4. Wait up to 1 hour, because the edge keeps the `/api/site` answer for 1 hour.
+4. Wait up to 1 hour, because the edge keeps the `/api/site` answer for 1 hour. The edge does not keep an answer with `gcTz: null`. If `gcTz` stays `null`, run `npx wrangler tail analytics` and read the `gc /me` lines.
 
 GoatCounter counts days and hours in `gcTz`. When `tz` and `gcTz` differ, the top bar shows a line with a link to the preferences.
 
