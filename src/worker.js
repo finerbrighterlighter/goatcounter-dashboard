@@ -78,15 +78,20 @@ async function placeZone(env) {
 // GoatCounter stores the zone as "TH.Asia/Bangkok"; strip the country code
 // as upstream js/util.js validTZ does.
 async function goatcounterZone(env) {
-  const me = await getJSONOrNull(env.GOATCOUNTER_URL + "/api/v0/me", {
+  const res = await fetch(env.GOATCOUNTER_URL + "/api/v0/me", {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${await env.GOATCOUNTER_TOKEN.get()}` },
   });
+  if (!res.ok) {
+    console.log("gc /me status", res.status, res.headers.get("retry-after"), (await res.text()).slice(0, 200));
+    return null;
+  }
+  const me = await res.json().catch(() => null);
   const raw = me && me.user && me.user.settings && me.user.settings.timezone;
   return validZone(typeof raw === "string" ? raw.replace(/^[A-Za-z]{2}\./, "") : null);
 }
 
 async function siteInfo(env) {
-  const [place, gcTz] = await Promise.all([placeZone(env), goatcounterZone(env).catch(() => null)]);
+  const [place, gcTz] = await Promise.all([placeZone(env), goatcounterZone(env).catch((e) => (console.log("gc /me threw", String(e)), null))]);
   return { tz: place.tz, gcTz, city: place.city };
 }
 
@@ -115,16 +120,20 @@ export async function handleApi(request, env, ctx, cache) {
   if (!success) return text("Too many requests", 429, { "Retry-After": "60" });
 
   if (site) {
-    // One cache entry, whatever the query string.
-    const cacheKey = new Request(new URL("/api/site", url).toString());
+    // One cache entry, whatever the query string. Bump v= to drop old edge copies.
+    const cacheKey = new Request(new URL("/api/site?v=2", url).toString());
     return cached(cache, cacheKey, async () => {
       const global = await env.API_LIMITER_GLOBAL.limit({ key: "global" });
       if (!global.success) return text("Too many requests", 429, { "Retry-After": "60" });
-      const body = JSON.stringify(await siteInfo(env));
-      const stored = new Response(body, {
-        headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${TTL}` },
-      });
-      await cache.put(cacheKey, stored);
+      const info = await siteInfo(env);
+      const body = JSON.stringify(info);
+      // A failed GoatCounter lookup (gcTz null) is not cached: the next request tries again.
+      if (info.gcTz) {
+        const stored = new Response(body, {
+          headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${TTL}` },
+        });
+        await cache.put(cacheKey, stored);
+      }
       return text(body, 200, { "Content-Type": "application/json", "X-Analytics-Cache": "MISS" });
     });
   }

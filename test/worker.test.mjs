@@ -268,6 +268,17 @@ test("site: GoatCounter failure gives null gcTz", async () => {
   }
 });
 
+test("site: a failed GoatCounter lookup is not cached", async () => {
+  store.clear();
+  upstream = route({ me: () => new Response("busy", { status: 503 }) });
+  assert.equal((await (await get("/api/site")).json()).gcTz, null);
+  assert.equal(store.size, 0);
+  upstream = route();
+  const res = await get("/api/site");
+  assert.equal(res.headers.get("X-Analytics-Cache"), "MISS");
+  assert.equal((await res.json()).gcTz, "Asia/Bangkok");
+});
+
 test("site is edge-cached for an hour", async () => {
   upstream = route();
   const a = await get("/api/site");
@@ -279,7 +290,7 @@ test("site is edge-cached for an hour", async () => {
   assert.equal(b.headers.get("X-Analytics-Cache"), "HIT");
   assert.equal(b.headers.get("Cache-Control"), "no-store");
   assert.deepEqual(await b.json(), await a.json());
-  assert.match(store.get(BASE + "/api/site").headers.get("Cache-Control"), /public, max-age=3600/);
+  assert.match(store.get(BASE + "/api/site?v=2").headers.get("Cache-Control"), /public, max-age=3600/);
 });
 
 test("site uses the per-ip limiter", async () => {
