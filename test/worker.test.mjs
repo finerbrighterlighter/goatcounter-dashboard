@@ -268,6 +268,24 @@ test("site: GoatCounter failure gives null gcTz", async () => {
   }
 });
 
+test("site retries a failed GoatCounter lookup once", async () => {
+  for (const first of [() => { throw new TypeError("down"); }, () => new Response("busy", { status: 503 })]) {
+    store.clear();
+    let n = 0;
+    upstream = route({ me: () => (++n === 1 ? first() : json(ME)) });
+    assert.equal((await (await get("/api/site")).json()).gcTz, "Asia/Bangkok");
+    assert.equal(n, 2);
+  }
+});
+
+test("site does not retry a rejected token", async () => {
+  store.clear();
+  let n = 0;
+  upstream = route({ me: () => (++n, new Response("bad token", { status: 401 })) });
+  assert.equal((await (await get("/api/site")).json()).gcTz, null);
+  assert.equal(n, 1);
+});
+
 test("site: a failed GoatCounter lookup is not cached", async () => {
   store.clear();
   upstream = route({ me: () => new Response("busy", { status: 503 }) });

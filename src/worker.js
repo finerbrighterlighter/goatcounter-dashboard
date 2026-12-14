@@ -77,10 +77,24 @@ async function placeZone(env) {
 
 // GoatCounter stores the zone as "TH.Asia/Bangkok"; strip the country code
 // as upstream js/util.js validTZ does.
+// The first /me call after a quiet spell sometimes fails (cron saw gcTz null at
+// 09:13 on 2026-12-13 and 12-14; a rerun minutes later passed): try once more,
+// except for a rejected token.
 async function goatcounterZone(env) {
-  const res = await fetch(env.GOATCOUNTER_URL + "/api/v0/me", {
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${await env.GOATCOUNTER_TOKEN.get()}` },
-  });
+  const call = async () =>
+    fetch(env.GOATCOUNTER_URL + "/api/v0/me", {
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${await env.GOATCOUNTER_TOKEN.get()}` },
+    });
+  let res;
+  try {
+    res = await call();
+  } catch (e) {
+    console.log("gc /me threw, retrying", String(e));
+  }
+  if (!res || (!res.ok && res.status !== 401 && res.status !== 403)) {
+    if (res) console.log("gc /me status, retrying", res.status, res.headers.get("retry-after"));
+    res = await call();
+  }
   if (!res.ok) {
     console.log("gc /me status", res.status, res.headers.get("retry-after"), (await res.text()).slice(0, 200));
     return null;
