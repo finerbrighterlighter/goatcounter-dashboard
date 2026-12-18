@@ -68,7 +68,7 @@ function draw(cv, d, duck) {
   d.facts.forEach(([label, value, n], i) => {
     const x = 80 + (i % 2) * 470, y = 860 + Math.floor(i / 2) * 110;
     t(x, y, 22, label.toUpperCase(), { f: MONO, ls: 3, col: GREY });
-    t(x, y + 40, 34, value, { w: 800, max: 440 });
+    t(x, y + 40, 34, value, { w: 700, max: 440 });
     t(x, y + 72, 22, `${fmtNum(n)} visitors`, { f: MONO, col: GREY });
   });
 }

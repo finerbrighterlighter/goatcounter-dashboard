@@ -364,7 +364,7 @@ const Chevron = ({ open, style }) => html`<span class=${'row-chevron' + (open ? 
 // Detail rows under an open row (referrers, versions, regions).
 function DetailPanel({ tag = 'li', style, title, d, loading, cfg }) {
   const max = Array.isArray(d) ? Math.max(1, ...d.map(r => r.count || 0)) : 1;
-  const note = (text, color) => html`<div style=${{ fontSize: '0.82rem', color }}>${text}</div>`;
+  const note = (text, color) => html`<div style=${{ fontSize: "max(14px,.875rem)", color }}>${text}</div>`;
   return html`<${tag} class="ref-panel" style=${style}>
     <p class="ref-panel-title">${title}</p>
     ${loading && note(cfg.loadingText || 'Loading...', 'var(--text-muted)')}
@@ -606,7 +606,7 @@ function DonutCard({ title, stats, deviceMode, dateRange, page }) {
           const other = x.apiId === '__other__', on = d.open === x.apiId;
           return html`<span key=${i} ...${other ? {} : { onClick: () => drill(x), style: 'cursor:pointer', role: 'button', tabIndex: 0, onKeyDown: onKey(() => drill(x)) }}>
             <span class="legend-dot" style=${{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
-            <span class="legend-name" style=${on ? 'font-weight:600;color:var(--text)' : undefined}>${x.name}</span>
+            <span class="legend-name" style=${on ? 'font-weight:700;color:var(--text)' : undefined}>${x.name}</span>
             <span class="legend-num">${fmtNum(x.value)}</span>
             ${!other && html`<${Chevron} open=${on} style="margin-left:4px" />`}
           </span>`;
