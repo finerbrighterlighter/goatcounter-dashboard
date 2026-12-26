@@ -288,9 +288,17 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 .ridge .ln.top{fill:var(--yellow);stroke:var(--text);stroke-width:2}
 .ridge .ln.quiet{fill:none;stroke:var(--text-secondary);stroke-dasharray:3 3}
 
-/* ---------- Find (js/find.js): floating button, jump sheet ---------- */
-.fab{position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:40;width:56px;height:56px;display:grid;place-items:center;
-  background:var(--navy);color:var(--yellow);border:2px solid var(--yellow)}
+/* ---------- Find (js/find.js): button and jump sheet ---------- */
+/* desktop: a light control in the top bar. phone: a floating button, with the page's own shadow colour */
+.fab{display:grid;place-items:center}
+.fab svg{width:20px;height:20px}
+@media (max-width:760px){
+  .fab{--raised:var(--navy);position:fixed;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom,0px));z-index:40;width:56px;height:56px;padding:0;
+    border:2px solid var(--yellow)}
+  .fab,.fab:hover{background:var(--navy);color:var(--yellow);border-color:var(--yellow)}
+  .fab svg{width:26px;height:26px}
+}
+@media (max-width:760px) and (prefers-color-scheme:dark){.fab{--raised:#BFD0F2}}
 html:has(dialog[open]){overflow:hidden}
 dialog{padding:0;border:2px solid var(--raised);background:var(--bg-surface);color:var(--text);width:100%;max-width:760px}
 dialog::backdrop{background:rgba(0,32,91,.93)}

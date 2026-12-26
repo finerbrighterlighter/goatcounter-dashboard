@@ -892,6 +892,10 @@ function Dashboard() {
           ? html`<span class="freshness loading" title="Fetching from GoatCounter…">Loading ${progress.done + 1} of ${progress.fired}…</span>`
           : lastUpdatedAt ? html`<span class="freshness" title=${new Date(lastUpdatedAt).toLocaleString()}>Updated ${relativeTime(lastUpdatedAt)}</span>` : null}
 
+        <button class="btn-icon fab" onClick=${() => setFind('tap')} aria-haspopup="dialog" aria-label="Find: jump to a section or page" title="Find (/)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
+        </button>
+
         <div class="menu-wrap" ref=${menuRef}>
           <button class="btn-icon" onClick=${() => setMenuOpen(o => !o)} aria-haspopup="true" aria-expanded=${menuOpen} aria-label="Settings">⚙</button>
           ${menuOpen && html`<div class="menu" role="menu">
@@ -961,9 +965,6 @@ function Dashboard() {
       Powered by <a href="https://goatcounter.com" target="_blank" rel="noopener noreferrer">GoatCounter</a> API
     </footer>
 
-    <button class="fab" onClick=${() => setFind('tap')} aria-haspopup="dialog" aria-label="Find: jump to a section or page" title="Find (/)">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
-    </button>
     ${find && html`<${Lazy} name="find" part="Find" typed=${find === 'key'} preset=${preset} rangeLabel=${rangeLabel}
       hits=${hits} langs=${data.languages?.stats?.length} camps=${data.campaigns?.stats?.length}
       onRange=${setPreset} onPage=${(id) => setFocusPage({ id })} onRecap=${() => setRecap(true)} onClose=${() => setFind(false)} />`}

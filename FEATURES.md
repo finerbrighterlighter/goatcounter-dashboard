@@ -29,7 +29,7 @@ As of 2026-12-19. Live at: https://analytics.htunteza.com (public, no login). Ru
 | F08 | See campaigns, only when there are any | "Campaigns" | Table shows when campaign data exists | `public/js/app.js` |
 | F09 | See busy days of the last 30 days as a ridgeline, and the busiest hour | "Busy days", "Busiest hour" | Ridgeline and hour tile show | `public/js/year.js` |
 | F10 | See my year: best day, streaks, active days, and one calendar per month | "Best day", "Your year" | Tiles and month calendars show | `public/js/year.js` |
-| F11 | Find a section, range or page fast | square button bottom right, `/` key | Sheet opens; Esc closes it | `public/js/find.js` |
+| F11 | Find a section, range or page fast | search button in the top bar (phone: floating button bottom right), `/` key | Sheet opens; Esc closes it | `public/js/find.js` |
 | F12 | Make a square recap image of the last 30 days, and share or download it | gear menu or Find, "Share recap" | Card shows; "Share…" or "Download PNG" works | `public/js/recap.js` |
 | F13 | Load all cards again, or one failed card | gear "Refresh data", banner "Retry all", card "Retry" | Cards load again | `public/js/app.js` |
 | F14 | See how fresh the data is | top bar "Updated … ago" | Text shows an age | `public/js/app.js` |
