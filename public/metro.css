@@ -166,6 +166,7 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 
 /* ---------- top bar: the yellow band ---------- */
 /* controls on yellow keep a light fill and navy text in light and dark: a dark fill hides the navy shadow */
+.container>section:nth-of-type(2)>* .retry-btn,.container>section:nth-of-type(5)>* .retry-btn,#year>:nth-child(1) .retry-btn,
 .topbar :is(.seg,.btn-icon,.custom-range){--page:var(--on-navy);--ink-title:var(--on-yellow);--quiet-2:#E4E7ED}
 .topbar{background:var(--yellow);color:var(--text);margin:0;gap:.25rem 1.5rem;
   padding:max(.5rem,env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) .5rem max(var(--pad),env(safe-area-inset-left))}
