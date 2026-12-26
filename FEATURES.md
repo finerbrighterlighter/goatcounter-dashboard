@@ -33,7 +33,7 @@ As of 2026-12-19. Live at: https://analytics.htunteza.com (public, no login). Ru
 | F12 | Make a square recap image of the last 30 days, and share or download it | gear menu or Find, "Share recap" | Card shows; "Share…" or "Download PNG" works | `public/js/recap.js` |
 | F13 | Load all cards again, or one failed card | gear "Refresh data", banner "Retry all", card "Retry" | Cards load again | `public/js/app.js` |
 | F14 | See how fresh the data is | top bar "Updated … ago" | Text shows an age | `public/js/app.js` |
-| F15 | Switch day and night | top bar "Day"/"Night", `?theme=dark` | Colours change; day is the default | `public/js/app.js`, `public/metro.css` |
+| F15 | See the page in light or dark, as my device is set | every page, no button | Page, charts and map change when the OS changes its scheme | `public/metro.css` |
 | F16 | See a note when the site time zone and the GoatCounter time zone differ | top bar line with link to GoatCounter preferences | Line shows only when they differ | `public/js/app.js`, `src/worker.js` (`/api/site`) |
 | F17 | Go to GoatCounter's own public stats page | footer "stats.htunteza.com" | Link opens (HTTP 200) | `public/js/app.js` |
 
