@@ -1,7 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
-  <script>(function(){var t='light';try{var q=new URLSearchParams(location.search).get('theme');if(q==='dark'||q==='light')t=q;else if(localStorage.getItem('gc-dashboard-theme-v2')==='dark')t='dark'}catch(e){}document.documentElement.dataset.theme=t})()</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Analytics · htunteza.com</title>
@@ -10,7 +9,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <meta name="theme-color" content="#FFDC00" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#FFDC00" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#E9C400" media="(prefers-color-scheme: dark)" />
   <link rel="preload" href="fonts/AtkinsonHyperlegibleNext.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="fonts/AtkinsonHyperlegibleMono.woff2" as="font" type="font/woff2" crossorigin />
   <script type="importmap">{ "imports": { "preact": "./vendor/preact.js", "preact/hooks": "./vendor/hooks.js", "htm": "./vendor/htm.js" } }</script>
@@ -19,62 +20,9 @@
   <link rel="modulepreload" href="vendor/hooks.js" />
   <link rel="modulepreload" href="vendor/htm.js" />
   <style>
-    /* ====== THEME TOKENS ====== */
-    :root[data-theme="dark"] {
-      --bg:            #0f172a;
-      --bg-surface:    #1e293b;
-      --bg-surface-2:  #334155;
-      --border:        #475569;
-      --text:          #e2e8f0;
-      --text-secondary:#94a3b8;
-      --text-muted:    #64748b;
-      --accent:        #14b8a6;
-      --accent-hover:  #2dd4bf;
-      --accent-dim:    rgba(20, 184, 166, 0.15);
-      --success:       #22c55e;
-      --danger:        #ef4444;
-      --chart-1:       #14b8a6;
-      --chart-2:       #6366f1;
-      --chart-3:       #f59e0b;
-      --chart-4:       #ec4899;
-      --chart-5:       #8b5cf6;
-      --chart-6:       #06b6d4;
-      --shadow:        0 1px 2px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.2);
-      --shadow-lg:     0 8px 30px rgba(0,0,0,0.4);
-      --skeleton-base: #1e293b;
-      --skeleton-shine: #334155;
-    }
-
-    :root[data-theme="light"] {
-      --bg:            #f8fafc;
-      --bg-surface:    #ffffff;
-      --bg-surface-2:  #f1f5f9;
-      --border:        #e2e8f0;
-      --text:          #0f172a;
-      --text-secondary:#475569;
-      --text-muted:    #94a3b8;
-      --accent:        #0d9488;
-      --accent-hover:  #14b8a6;
-      --accent-dim:    rgba(13, 148, 136, 0.10);
-      --success:       #16a34a;
-      --danger:        #dc2626;
-      --chart-1:       #0d9488;
-      --chart-2:       #4f46e5;
-      --chart-3:       #d97706;
-      --chart-4:       #db2777;
-      --chart-5:       #7c3aed;
-      --chart-6:       #0891b2;
-      --shadow:        0 1px 2px rgba(15,23,42,0.06), 0 4px 12px rgba(15,23,42,0.04);
-      --shadow-lg:     0 8px 30px rgba(15,23,42,0.08);
-      --skeleton-base: #e2e8f0;
-      --skeleton-shine: #f1f5f9;
-    }
-
     /* ====== RESET / BASE ====== */
     *, *::before, *::after { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
-    html { color-scheme: dark; }
-    html[data-theme="light"] { color-scheme: light; }
 
     body {
       background: var(--bg);
@@ -613,7 +561,7 @@
       background: linear-gradient(
         90deg,
         var(--skeleton-base) 0%,
-        var(--skeleton-shine) 50%,
+        var(--skeleton-base) 50%,
         var(--skeleton-base) 100%
       );
       background-size: 200% 100%;

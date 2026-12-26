@@ -8,7 +8,6 @@ const html = htm.bind(h);
 // ============================================================
 // CONSTANTS / HELPERS
 // ============================================================
-const THEME_KEY = 'gc-dashboard-theme-v2';
 // Presets and day boundaries use the site zone from /api/site (see loadSite), not the browser's.
 const GC_PREF = 'https://finerbrighterlighter.goatcounter.com/user/pref';
 const ALL_TIME_START = '2026-03-01';
@@ -235,23 +234,6 @@ function Lazy({ name, part, fallback = null, ...p }) {
 // ============================================================
 // HOOKS
 // ============================================================
-function useTheme() {
-  // Metro: day is the default and ignores the OS. The pre-paint script in
-  // <head> applies ?theme= or a stored 'dark'. Storage is written only on
-  // toggle, so ?theme=dark never persists.
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-  useEffect(() => { document.documentElement.setAttribute('data-theme', theme); }, [theme]);
-  const toggle = useCallback(() => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    try {
-      if (next === 'dark') localStorage.setItem(THEME_KEY, 'dark');
-      else localStorage.removeItem(THEME_KEY);
-    } catch (e) {}
-    setTheme(next);
-  }, []);
-  return [theme, toggle];
-}
-
 // Fires once when the ref'd element enters the viewport.
 function useInView() {
   const ref = useRef(null);
@@ -458,7 +440,7 @@ function TrafficChart({ series, group }) {
       </svg>`}
       ${t && html`<div class="chart-tip" style=${{ left: g.x(t.i) + 10 > W - 150 ? g.x(t.i) - 150 : g.x(t.i) + 10, top: Math.max(0, Math.min(t.my + 10, CH - 70)) }}>
         <b>${g.labels[t.i]}</b>
-        <span style="color:var(--accent)">Pageviews : ${fmtNum(series[t.i].count)}</span>
+        <span>Pageviews : ${fmtNum(series[t.i].count)}</span>
       </div>`}
     </div>`}
   </div>`;
@@ -598,7 +580,7 @@ function DonutCard({ title, stats, deviceMode, dateRange, page }) {
         </svg>
         <div class="donut-total"><div class="donut-num">${fmtNum(total)}</div><div class="donut-lbl">Total</div></div>
         ${t && html`<div class="chart-tip" style=${{ left: Math.max(0, tip.mx - 150 < 0 ? tip.mx + 10 : tip.mx - 150), top: tip.my + 10 }}>
-          <span style=${{ color: CHART_COLORS[tip.i % CHART_COLORS.length] }}>${t.name} : ${fmtNum(t.value)} (${((t.value / total) * 100).toFixed(1)}%)</span>
+          <span>${t.name} : ${fmtNum(t.value)} (${((t.value / total) * 100).toFixed(1)}%)</span>
         </div>`}
       </div>
       <div class="legend-row">
@@ -722,7 +704,7 @@ function LazyRow({ id, cls, part, ready, ...p }) {
 const PRESETS = [['today', 'Today'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d'], ['all', 'All'], ['custom', 'Custom']];
 const PRESET_LABEL = { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', '90d': 'last 90 days', all: 'all time', custom: 'selected range' };
 
-function Dashboard({ theme, toggleTheme }) {
+function Dashboard() {
   const [preset, setPreset] = useState('7d');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
@@ -906,10 +888,6 @@ function Dashboard({ theme, toggleTheme }) {
           ${badRange && html`<span class="sep" role="alert">Start is after end</span>`}
         </div>`}
 
-        <button class="btn-icon theme-toggle" onClick=${toggleTheme}
-          title=${theme === 'dark' ? 'Switch to day' : 'Switch to night'}
-          aria-label=${`Theme: ${theme === 'dark' ? 'night' : 'day'}. Activate to change.`}>${theme === 'dark' ? 'Night' : 'Day'}</button>
-
         ${progress.fired > progress.done
           ? html`<span class="freshness loading" title="Fetching from GoatCounter…">Loading ${progress.done + 1} of ${progress.fired}…</span>`
           : lastUpdatedAt ? html`<span class="freshness" title=${new Date(lastUpdatedAt).toLocaleString()}>Updated ${relativeTime(lastUpdatedAt)}</span>` : null}
@@ -993,12 +971,7 @@ function Dashboard({ theme, toggleTheme }) {
   </div>`;
 }
 
-function App() {
-  const [theme, toggleTheme] = useTheme();
-  return html`<${Dashboard} theme=${theme} toggleTheme=${toggleTheme} />`;
-}
-
-render(html`<${App} />`, document.getElementById('root'));
+render(html`<${Dashboard} />`, document.getElementById('root'));
 
 // Shared with the modules that load on demand.
 export { PRESETS, html, fmtNum, fmtDay, fmtMonth, fmtWeekday, fmtRange, pad2, addDays, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange,

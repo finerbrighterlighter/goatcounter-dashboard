@@ -11,7 +11,7 @@
 > - **Busy days:** above the year view, a ridgeline shows each of the last 30 days with 5 or more visitors, one line per day, hours from left to right. The quiet days add up into one dashed line at the back. A navy tile shows the busiest hour and the number of busy days. The row uses the same `/stats/total` answer as the year view.
 > - **Find:** a square button at the bottom right opens a jump sheet: a search field, the date ranges, one tile per section and the top pages of the range. A page in the list opens its referrers in Top pages. On a desktop, `/` opens the sheet. Esc closes it. The sheet is a modal `<dialog>`, and its code (`public/js/find.js`) loads when it opens.
 > - **Recap image:** **Share recap** in the gear menu or in Find opens a square 1080 × 1080 yellow card of the last 30 days: visitors, the trend, 30 daily bars, the top page, referrer and country, and the best day. Facts with a count under 5 stay off the card. The top referrer skips the owner's own hosts (`*.ts.net`, `htunteza.com` and its subdomains, `localhost`, and no referrer). The top page shows the page title without the " | Htun Teza" or " — Htun Teza" suffix, else the path. The browser draws the card on a canvas after the fonts load. **Share…** uses the Web Share API with the PNG file, where the browser supports it. **Download PNG** saves the file. The code (`public/js/recap.js`) loads only when the dialog opens.
-> - **Design:** the page uses the Metro system: flat navy, yellow, light-grey and white tiles that touch, a yellow top bar, red only as a signal, and self-hosted Atkinson Hyperlegible Next and Mono fonts (`public/fonts/`). Each tile colour comes from the tile's grid position in `metro.css`. Day is the default and ignores the OS setting. The "Night" word in the top bar (or `?theme=dark`) turns on night. Upstream notes below about Inter, JetBrains Mono, Google Fonts and the system-preference theme do not apply to this fork.
+> - **Design:** the page uses the Metro system: flat navy, yellow, light-grey and white tiles that touch, a yellow top bar, red only for errors, and self-hosted Atkinson Hyperlegible Next and Mono fonts (`public/fonts/`). Each tile colour comes from the tile's grid position in `metro.css`. Light and dark follow the OS setting. There is no switch and no saved theme. The first block of `metro.css` holds all colours for both schemes, and the charts are SVG that reads them. Upstream notes below about Inter, JetBrains Mono and Google Fonts do not apply to this fork.
 > - **Deploy:** Workers Builds deploys from `main`. To deploy by hand, run `npx wrangler deploy`. Run the tests with `npm test`.
 
 An open-source alternative dashboard for [GoatCounter](https://www.goatcounter.com/) analytics. Dark mode by default, interactive charts, fully responsive, and zero servers, zero build step, zero cost. It's a single `index.html` file that you can host anywhere (GitHub Pages, Netlify, your local disk).
@@ -23,7 +23,7 @@ An open-source alternative dashboard for [GoatCounter](https://www.goatcounter.c
 - **Interactive charts:** area chart for traffic, donut charts for browsers/OS/devices, horizontal bars for countries and languages.
 - **Choropleth world map:** countries shaded by visitor count (square-root scale so small markets stay visible), with hover tooltips and a gradient legend.
 - **Demo mode:** one click on the connect screen loads the full dashboard with realistic sample data. No API key, no account, no setup. Useful for trying before connecting and for sharing on social/forums.
-- **Dark and light mode:** defaults to your system preference, toggle persisted across sessions.
+- **Dark and light mode:** follows your system preference (this fork has no toggle).
 - **Flexible date ranges:** Today, 7d, 30d, 90d, All, or a custom range (yyyy-mm-dd).
 - **Period-over-period trends:** every KPI card compares against the previous equivalent window.
 - **Drill-down everywhere:** click any page for its referrers, any browser/OS/device for version details, any country for region breakdown, or any campaign for referrer URLs. World map highlights the selected country.
@@ -129,7 +129,7 @@ Working today:
 - Period-over-period trend on the visitors KPI
 - Drill-down on every card: pages (referrers), browsers/OS/devices (versions), countries (regions), campaigns (referrer URLs)
 - Choropleth world map with hover tooltips (sqrt color scale)
-- Dark / light theme with system-preference default
+- Dark / light theme from the system preference
 - Today / 7d / 30d / 90d / All / Custom date ranges
 - Parallel requests in each tier, edge cache in the Worker
 - Lazy-loaded breakdowns via `IntersectionObserver`
