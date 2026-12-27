@@ -187,7 +187,7 @@ The campaigns card only renders when your GoatCounter instance has collected UTM
 
 This was a bug in earlier versions that has been fixed. If you still see it, clear your browser's localStorage for the dashboard domain. The dashboard caches API responses and the stale cached response may be the problem.
 
-**How to clear:** Open Developer Tools (F12) → Application/Storage tab → Local Storage → delete all entries for the dashboard's domain. Or use the dashboard's **Refresh** button in the settings menu (gear icon, top right), which clears the response cache.
+**How to clear:** Open Developer Tools (F12) → Application/Storage tab → Local Storage → delete all entries for the dashboard's domain. Or use the dashboard's **Refresh data** in the **More** menu (top right), which loads all cards again.
 
 ---
 
