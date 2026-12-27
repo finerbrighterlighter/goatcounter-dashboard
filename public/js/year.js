@@ -1,6 +1,6 @@
 // Year view (calendar per month) and Busy days (ridgeline), loaded by js/app.js when the row comes into view.
 import { useState, useEffect, useMemo } from 'preact/hooks';
-import { html, fmtNum, fmtDay, fmtMonth, fmtWeekday, pad2, getJSON, rangeQuery, getDateRange, monotonePath, useWidth, ErrCard, SkeletonCard } from './app.js';
+import { html, fmtNum, plural, fmtDay, fmtMonth, fmtWeekday, pad2, getJSON, rangeQuery, getDateRange, monotonePath, useWidth, ErrCard, SkeletonCard } from './app.js';
 
 // One /stats/total call covers the last 365 days in the site zone, with daily
 // and hourly counts per day. Every row in this file reads the same answer, and a
@@ -45,7 +45,7 @@ export const Year = ({ tick }) => html`<${Row} tick=${tick} titles=${['Best day'
 function drawYear(days) {
   const first = days.findIndex((d) => d.n > 0);
   if (first < 0) return html`<div class="card"><p class="kpi-label">Best day</p><div class="kpi-value">—</div></div>
-    <div class="card"><h3 class="card-title">Your year</h3><div class="empty-state">No visitors in the last 12 months.</div></div>`;
+    <div class="card"><h2 class="card-title">Your year</h2><div class="empty-state">No visitors in the last 12 months.</div></div>`;
   const live = days.slice(first), launch = live[0].day, today = days[days.length - 1].day;
   const best = live.reduce((a, b) => (b.n > a.n ? b : a));
   // Today is not over, so a quiet today does not end the streak.
@@ -70,7 +70,7 @@ function drawYear(days) {
     }
     const name = fmtMonth(ym + '-01', m === 1 || (i === 0 && y !== +today.slice(0, 4)));
     const n = sum(live.filter((d) => d.day.startsWith(ym)));
-    return html`<div class="month"><h4>${name}<span>${fmtNum(n)}</span></h4>
+    return html`<div class="month"><h3>${name}<span>${fmtNum(n)}</span></h3>
       <svg viewBox="0 0 113 97" role="img" aria-label=${`${name}: ${n} visitors`}>${cells}</svg></div>`;
   });
   const pre = first > 0 && days[0].day.slice(0, 7) < launch.slice(0, 7);
@@ -88,7 +88,7 @@ function drawYear(days) {
     </div>
   </div>
   <div class="card">
-    <div class="card-header"><div><h3 class="card-title">Your year</h3>
+    <div class="card-header"><div><h2 class="card-title">Your year</h2>
       <p class="card-subtitle">Visitors per day. Stronger colour = busier. Yellow = best day.</p></div></div>
     <div class="months">
       ${pre && html`<p class="prelaunch">${fmtMonth(days[0].day, 1)} – ${fmtMonth(lastPre.day, 1)}: site not live yet. Counting starts ${fmtDay(launch)}.</p>`}
@@ -108,8 +108,10 @@ function drawBusy(all) {
   const hours = hourSums(days), bh = hours.indexOf(Math.max(...hours)), top = Math.max(0, ...busy.map((d) => d.n));
   const rows = [...(quiet.length ? [{ h: hourSums(quiet), n: sum(quiet), label: `${quiet.length} quiet`, cls: 'quiet' }] : []),
     ...busy.map((d) => ({ h: d.h, n: d.n, label: `${fmtWeekday(d.day)} ${fmtDay(d.day)}`, cls: d.n === top ? 'top' : '' }))];
+  const peak = busy.filter((d) => d.n === top);
   return html`<div class="card">
-    <div class="card-header"><div><h3 class="card-title">Busy days</h3>
+    <div class="card-header"><div><h2 class="card-title">Busy days</h2>
+      ${peak.length > 0 && html`<p class="finding">Busiest: ${peak.length > 2 ? `${peak.length} days` : peak.map((d) => `${fmtWeekday(d.day)} ${fmtDay(d.day)}`).join(' and ')}, with ${plural(top, 'visitor')}${peak.length > 1 ? ' each' : ''}.</p>`}
       <p class="card-subtitle">Last 30 days. Hours left to right, height is visitors in that hour.</p></div></div>
     ${busy.length ? html`<${Ridge} rows=${rows} />` : html`<div class="empty-state">No day in the last 30 days had 5 or more visitors.</div>`}
   </div>
