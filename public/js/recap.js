@@ -87,12 +87,11 @@ async function make(cv) {
 export function Recap({ onClose }) {
   const ref = useRef(null), cv = useRef(null);
   const [st, setSt] = useState({});
-  useEffect(() => {
-    ref.current.showModal();
-    make(cv.current).then((file) => setSt({ file }), (e) => setSt({ error: e.message || 'Could not draw the recap' }));
-  }, []);
-  const { file, error } = st;
-  const share = () => navigator.share({ files: [file], title: 'htunteza.com, last 30 days' }).catch(() => {});
+  const load = () => { setSt({}); make(cv.current).then((file) => setSt({ file }), (e) => setSt({ error: e.message || 'unknown reason' })); };
+  useEffect(() => { ref.current.showModal(); load(); }, []);
+  const { file, error, note } = st;
+  const share = () => navigator.share({ files: [file], title: 'htunteza.com, last 30 days' })
+    .catch((e) => { if (e.name !== 'AbortError') setSt({ file, note: 'Sharing did not work. Use Download PNG.' }); });
   const download = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(file); a.download = file.name; a.click();
@@ -103,12 +102,14 @@ export function Recap({ onClose }) {
     <div class="dlg-head"><h2 id="recap-h">Share a recap</h2>
       <button onClick=${() => ref.current.close()} aria-label="Close">✕</button></div>
     <div class="recap-body">
-      <canvas ref=${cv} width="1080" height="1080" role="img" aria-label="Recap image of the last 30 days" hidden=${!file} />
-      ${!file && html`<p class="recap-note" role="status">${error || 'Drawing the recap…'}</p>`}
+      <canvas ref=${cv} width="1080" height="1080" role="img" aria-label="Recap image of the last 30 days" hidden=${!!error} />
+      ${!file && html`<p class="recap-wait" role=${error ? 'alert' : 'status'}>${error ? `The image was not made: ${error}.` : 'Drawing the image…'}</p>`}
       <div class="recap-acts">
         ${file && navigator.canShare?.({ files: [file] }) && html`<button class="fill" onClick=${share}>Share…</button>`}
-        <button onClick=${download} disabled=${!file}>Download PNG</button>
+        ${error ? html`<button onClick=${load}>Try again</button>`
+          : html`<button onClick=${download} disabled=${!file}>${file ? 'Download PNG' : 'Drawing…'}</button>`}
       </div>
+      ${note && html`<p class="recap-note" role="alert">${note}</p>`}
       <p class="recap-note">Counts under 5 are left out, so small numbers stay private. The image is made in your browser.</p>
     </div>
   </dialog>`;

@@ -21,6 +21,7 @@ function fmtNum(n) {
   if (num >= 1_000) return (num / 1_000).toFixed(1).replace(/\.0$/, '') + 'K';
   return num.toLocaleString();
 }
+const plural = (n, word) => `${fmtNum(n)} ${word}${n === 1 ? '' : 's'}`;
 const fmtPct = (n) => Number.isFinite(n) ? (n > 0 ? '+' : '') + n.toFixed(1) + '%' : '—';
 
 // ---- site time zone (zoned/startOfDay after upstream js/util.js) ----
@@ -202,7 +203,7 @@ const loadMap = () => mapLoad || (mapLoad = new Promise((ok, fail) => {
 // ============================================================
 // The Worker on this origin adds the GoatCounter token, caches answers at
 // the edge and rate-limits, so the browser sends plain parallel GETs.
-const STATUS_TEXT = { 404: 'Error 404', 429: 'Busy, try in a minute', 502: 'Upstream unavailable' };
+const STATUS_TEXT = { 404: 'Did not load (404)', 429: 'Too many requests, wait a minute', 502: 'The data source did not answer' };
 const KEY_LABELS = { total: 'Total visitors', hits: 'Pageviews and top pages', languages: 'Languages', browsers: 'Browsers',
   systems: 'Operating systems', sizes: 'Devices', locations: 'Countries', campaigns: 'Campaigns' };
 async function getJSON(endpoint, retry = true) {
@@ -211,10 +212,10 @@ async function getJSON(endpoint, retry = true) {
   catch (e) {
     // iOS Safari can fail the first fetch after resume ("Load failed").
     if (retry) { await new Promise(r => setTimeout(r, 500)); return getJSON(endpoint, false); }
-    throw new Error('Network error');
+    throw new Error('No connection');
   }
   if (!res.ok) {
-    const err = new Error(STATUS_TEXT[res.status] || `Error ${res.status}`);
+    const err = new Error(STATUS_TEXT[res.status] || `Did not load (${res.status})`);
     err.status = res.status;
     throw err;
   }
@@ -224,10 +225,16 @@ const rangeQuery = (r) => `start=${encodeURIComponent(r.start)}&end=${encodeURIC
 
 // Code not needed on first paint loads on demand (js/year.js, ...).
 const mods = {};
-const lazy = (name) => mods[name] || (mods[name] = import(`./${name}.js`).catch((e) => { delete mods[name]; throw e; }));
-function Lazy({ name, part, fallback = null, ...p }) {
+// A browser can remember a failed import, so each new try gets its own address.
+const lazy = (name, n) => mods[name] || (mods[name] = import(`./${name}.js${n ? '?try=' + n : ''}`).catch((e) => { delete mods[name]; throw e; }));
+function Lazy({ name, part, fallback = null, titles, ...p }) {
   const [m, setM] = useState(null);
-  useEffect(() => { lazy(name).then(setM, () => {}); }, [name]);
+  const [n, setN] = useState(0);
+  const [bad, setBad] = useState(false);
+  useEffect(() => { setBad(false); lazy(name, n).then(setM, () => setBad(true)); }, [name, n]);
+  const again = () => setN(n + 1);
+  if (bad) return titles ? titles.map((t) => html`<${ErrCard} title=${t} msg="No connection" retry=${again} />`)
+    : html`<${LoadFail} onClose=${p.onClose} retry=${again} />`;
   return m ? html`<${m[part]} ...${p} />` : fallback;
 }
 
@@ -280,10 +287,13 @@ function useDrill(url, pick, dateRange) {
   const [cache, setCache] = useState({});
   const [loading, setLoading] = useState(null);
   useEffect(() => { setOpen(null); setCache({}); }, [dateRange]);
-  const toggle = async (id) => {
+  const toggle = (id) => {
     if (open === id) { setOpen(null); return; }
     setOpen(id);
-    if (cache[id]) return;
+    if (!cache[id] || cache[id].error) load(id);
+  };
+  const load = async (id) => {
+    setCache(p => ({ ...p, [id]: undefined }));
     setLoading(id);
     try {
       const r = await getJSON(`${url(id)}?${rangeQuery(dateRange)}&limit=10`);
@@ -294,12 +304,9 @@ function useDrill(url, pick, dateRange) {
       setLoading(null);
     }
   };
-  return { open, toggle, rows: cache[open], loading: loading !== null && loading === open };
+  return { open, toggle, retry: () => load(open), rows: cache[open], loading: loading !== null && loading === open };
 }
 const statsDrill = (page) => [(id) => `/api/v0/stats/${page}/${encodeURIComponent(id)}`, (r) => r.stats];
-
-const onKey = (fn) => (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
-const clickable = (fn, open) => ({ onClick: fn, role: 'button', tabIndex: 0, onKeyDown: onKey(fn), 'aria-expanded': open });
 
 function relativeTime(ts) {
   if (!ts) return '';
@@ -322,12 +329,32 @@ const SkeletonCard = ({ h = 200 }) => html`<div class="card">
 
 function ErrCard({ title, msg, retry }) {
   return html`<div class="card fade-in">
-    <div class="card-header"><h3 class="card-title">${title}</h3></div>
+    <div class="card-header"><h2 class="card-title">${title}</h2></div>
     <div class="card-error-row">
       <span>${msg}</span>
-      <button onClick=${retry} class="retry-btn" title="Retry this card" aria-label=${`Retry ${title}`}>↻ Retry</button>
+      <button onClick=${retry} class="retry-btn" aria-label=${`Retry ${title}`}>Retry</button>
     </div>
   </div>`;
+}
+
+// Find or the recap could not load: say so, because the press would otherwise do nothing.
+function LoadFail({ onClose, retry }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current.showModal(); }, []);
+  return html`<dialog class="ask" ref=${ref} aria-labelledby="ask-h" onClose=${onClose}>
+    <h2 id="ask-h">This part did not load</h2>
+    <p>The numbers on the page are still correct. Check the connection, then try again.</p>
+    <div class="acts"><button onClick=${() => ref.current.close()}>Cancel</button><button class="main" onClick=${retry}>Try again</button></div>
+  </dialog>`;
+}
+
+// The most common item of a card, as the sentence above its chart.
+function mostCommon(rows, total, lead = 'Most common') {
+  if (!rows.length || !total) return null;
+  const n = rows[0].count, level = rows.filter((x) => x.count === n);
+  if (level.length > 2) return `No clear leader: ${level.length} are level with ${fmtNum(n)} each.`;
+  if (level.length === 2) return `${lead}: ${level[0].name} and ${level[1].name}, ${fmtNum(n)} each of ${fmtNum(total)}.`;
+  return `${lead}: ${rows[0].name}, ${fmtNum(n)} of ${fmtNum(total)} (${Math.round(n / total * 100)}%).`;
 }
 
 function KPICard({ label, value, trend, sub, isString }) {
@@ -344,13 +371,13 @@ function KPICard({ label, value, trend, sub, isString }) {
 const Chevron = ({ open, style }) => html`<span class=${'row-chevron' + (open ? ' open' : '')} aria-hidden="true" style=${style}>▸</span>`;
 
 // Detail rows under an open row (referrers, versions, regions).
-function DetailPanel({ tag = 'li', style, title, d, loading, cfg }) {
+function DetailPanel({ tag = 'li', style, title, d, loading, retry, cfg }) {
   const max = Array.isArray(d) ? Math.max(1, ...d.map(r => r.count || 0)) : 1;
   const note = (text, color) => html`<div style=${{ fontSize: "max(14px,.875rem)", color }}>${text}</div>`;
   return html`<${tag} class="ref-panel" style=${style}>
     <p class="ref-panel-title">${title}</p>
-    ${loading && note(cfg.loadingText || 'Loading...', 'var(--text-muted)')}
-    ${d && d.error && note(d.error, 'var(--danger)')}
+    ${loading && note('Loading…', 'var(--text-muted)')}
+    ${d && d.error && html`${note(d.error, 'var(--danger)')}<button class="retry-btn" onClick=${retry}>Retry</button>`}
     ${Array.isArray(d) && d.length === 0 && note(cfg.empty || 'No detail data.', 'var(--text-muted)')}
     ${Array.isArray(d) && d.length > 0 && html`<ul class="ref-list">
       ${d.slice(0, 8).map((r, i) => html`<li key=${i} style=${cfg.bars === false ? undefined : 'position:relative'}>
@@ -391,7 +418,14 @@ function niceStep(max) {
 }
 
 const CH = 320, CL = 40, CR = 8, CT = 8, CB = 30, CHAR_W = 6.6;
-function TrafficChart({ series, group }) {
+const BUCKET = { hour: 'hour', day: 'day', week: 'week, from', month: 'month' };
+// The finding above the chart. `live`: the range ends now, so the last point is not complete.
+function trafficFinding(series, group, name) {
+  const max = Math.max(...series.map(p => p.count)), at = series.filter(p => p.count === max);
+  return at.length > 1 ? `No single busiest ${group}: ${at.length} are level with ${plural(max, 'pageview')}.`
+    : `Busiest ${BUCKET[group]}: ${name(at[0])}, with ${plural(max, 'pageview')}.`;
+}
+function TrafficChart({ series, group, live }) {
   const isEmpty = !series.length || series.every(d => d.count === 0);
   const [ref, W] = useWidth(isEmpty);
   const [tip, setTip, leave] = useTip();
@@ -421,15 +455,19 @@ function TrafficChart({ series, group }) {
     setTip({ i: Math.max(0, Math.min(g.n - 1, i)), mx: e.clientX - r.left, my: e.clientY - r.top });
   };
   const t = tip && g && tip.i < g.n ? tip : null;
+  const name = (p) => group === 'month' ? fmtMonth(p.ts, true) : formatDateLabel(p.ts, group, withYear);
+  const finding = isEmpty ? '' : trafficFinding(series, group, name);
 
   return html`<div class="card fade-in">
     <div class="card-header"><div>
-      <h3 class="card-title">Visitors over time</h3>
-      <p class="card-subtitle">Pageview counts for the selected period</p>
+      <h2 class="card-title">Visitors over time</h2>
+      ${isEmpty ? null : html`<p class="finding">${finding}</p>
+      ${live && html`<p class="card-subtitle">Pageviews per ${group}. The last ${group} is not over yet.</p>`}
+      ${!live && html`<p class="card-subtitle">Pageviews per ${group}.</p>`}`}
     </div></div>
     ${isEmpty ? html`<div class="empty-state">No traffic data for this period.</div>` : html`
     <div class="chart-wrap" ref=${ref}>
-      ${g && html`<svg class="chart" width=${W} height=${CH} onPointerMove=${point} onPointerDown=${point} onPointerLeave=${leave}>
+      ${g && html`<svg class="chart" role="img" aria-label=${finding} width=${W} height=${CH} onPointerMove=${point} onPointerDown=${point} onPointerLeave=${leave}>
         ${g.yt.map(v => html`<line class="chart-grid" x1=${CL} x2=${W - CR} y1=${g.y(v)} y2=${g.y(v)} stroke-dasharray="3 3" opacity="0.3" />`)}
         <path class="chart-area" d=${g.area} />
         <path d=${g.line} fill="none" stroke="var(--accent)" stroke-width="2" />
@@ -440,9 +478,13 @@ function TrafficChart({ series, group }) {
       </svg>`}
       ${t && html`<div class="chart-tip" style=${{ left: g.x(t.i) + 10 > W - 150 ? g.x(t.i) - 150 : g.x(t.i) + 10, top: Math.max(0, Math.min(t.my + 10, CH - 70)) }}>
         <b>${g.labels[t.i]}</b>
-        <span>Pageviews : ${fmtNum(series[t.i].count)}</span>
+        <span>Pageviews: ${fmtNum(series[t.i].count)}</span>
       </div>`}
-    </div>`}
+    </div>
+    <details class="values"><summary>Show the numbers as a table</summary>
+      <table><thead><tr><th scope="col">${group[0].toUpperCase() + group.slice(1)}</th><th scope="col">Pageviews</th></tr></thead>
+        <tbody>${series.map(p => html`<tr><th scope="row">${name(p)}</th><td>${p.count.toLocaleString()}</td></tr>`)}</tbody></table>
+    </details>`}
   </div>`;
 }
 
@@ -464,33 +506,34 @@ function ListCard({ head, items, denom, name, tip, empty = 'No data.', drill, da
     requestAnimationFrame(() => ul.current?.querySelector('[aria-expanded="true"]')?.scrollIntoView({ block: 'center' }));
   }, [focus]);
 
-  return html`<div class="card fade-in">
+  return html`<div class=${'card fade-in' + (map ? ' with-map' : '')}>
     ${head}
     ${map && html`<${WorldMap} ...${map} highlightCountry=${d.open} />`}
     ${!items.length ? html`<div class="empty-state">${empty}</div>` : html`<ul class="row-list" ref=${ul}>
       ${visible.map((x, i) => {
         const id = x.id, open = drill && d.open === id;
         return html`<${Fragment} key=${id ?? i}>
-          <li class=${'row-item' + (drill ? ' clickable' : '')} ...${drill ? clickable(() => d.toggle(id), open) : {}}>
-            <span class="row-name truncate" title=${tip(x)}>${drill && html`<${Chevron} open=${open} />`}${name(x)}</span>
+          <li class=${'row-item' + (drill ? ' clickable' : '')}>
+            ${drill ? html`<button class="row-name row-btn truncate" title=${tip(x)} aria-expanded=${open} onClick=${() => d.toggle(id)}><${Chevron} open=${open} />${name(x)}</button>`
+              : html`<span class="row-name truncate" title=${tip(x)}>${name(x)}</span>`}
             <span>
               <span class="row-value">${fmtNum(x.count)}</span>
               <span class="row-pct">${(denom > 0 ? (x.count / denom) * 100 : 0).toFixed(1)}%</span>
             </span>
             <span class="row-bar" style=${{ width: (x.count / max) * 100 + '%' }} />
           </li>
-          ${open && html`<${DetailPanel} title=${drill.title(x)} d=${d.rows} loading=${d.loading} cfg=${drill} />`}
+          ${open && html`<${DetailPanel} title=${drill.title(x)} d=${d.rows} loading=${d.loading} retry=${d.retry} cfg=${drill} />`}
         </${Fragment}>`;
       })}
     </ul>`}
-    ${items.length > 8 && html`<button class="show-more" onClick=${() => setShowAll(s => !s)}>
+    ${items.length > 8 && html`<button class="show-more" aria-expanded=${showAll} onClick=${() => setShowAll(s => !s)}>
       ${showAll ? 'Show less' : `Show all (${items.length})`}
     </button>`}
   </div>`;
 }
 
 const PAGE_DRILL = { url: (id) => `/api/v0/stats/refs/${id}`, pick: (r) => r.refs, title: (p) => `Top referrers for ${p.path}`,
-  loadingText: 'Loading…', empty: 'No referrers tracked.', unnamed: '(direct)', bars: false };
+  empty: 'No referrers tracked.', unnamed: '(direct)', bars: false };
 
 function TopPagesCard({ paths, total, dateRange, focus }) {
   // GoatCounter returns `path_id`; older snapshots used `id`.
@@ -499,8 +542,8 @@ function TopPagesCard({ paths, total, dateRange, focus }) {
   const denom = total > 0 ? total : items.reduce((s, p) => s + p.count, 0);
   return html`<${ListCard} items=${items} denom=${denom} dateRange=${dateRange} drill=${PAGE_DRILL} focus=${focus} empty="No page data."
     head=${html`<div class="card-header">
-      <div><h3 class="card-title">Top pages</h3><p class="card-subtitle">Click any page to see its referrers</p></div>
-      <span class="card-subtitle">${items.length} paths</span>
+      <div><h2 class="card-title">Top pages</h2><p class="card-subtitle">Choose a page to see its referrers</p></div>
+      <span class="card-subtitle">${plural(items.length, 'path')}</span>
     </div>`}
     tip=${(p) => p.path}
     name=${(p) => html`${p.path}${p.title ? html`<span class="muted"> — ${p.title}</span>` : null}`} />`;
@@ -514,7 +557,8 @@ function TopListCard({ title, subtitle, stats, prefix, page, dateRange, map }) {
     return { url, pick, title: (x) => `${x.name} breakdown` };
   }, [page]);
   return html`<${ListCard} items=${items} denom=${items.reduce((s, x) => s + (x.count || 0), 0)} dateRange=${dateRange} drill=${drill} map=${map}
-    head=${html`<div class="card-header"><h3 class="card-title">${title}</h3>${subtitle && html`<span class="card-subtitle">${subtitle}</span>`}</div>`}
+    head=${html`<div class="card-header"><div><h2 class="card-title">${title}</h2>
+      ${map && items.length > 0 && html`<p class="finding">${mostCommon(items, items.reduce((s, x) => s + (x.count || 0), 0), 'Most visitors')}</p>`}</div>${subtitle && html`<span class="card-subtitle">${subtitle}</span>`}</div>`}
     tip=${(x) => x.name}
     name=${(x) => html`${prefix ? prefix(x) : null}${x.name || '(none)'}`} />`;
 }
@@ -567,10 +611,11 @@ function DonutCard({ title, stats, deviceMode, dateRange, page }) {
   const t = tip && chartData[tip.i];
 
   return html`<div class="card fade-in">
-    <div class="card-header"><h3 class="card-title">${title}</h3></div>
+    <div class="card-header"><div><h2 class="card-title">${title}</h2>
+      ${total > 0 && html`<p class="finding">${mostCommon(chartData.filter(x => x.apiId !== '__other__').map(x => ({ name: x.name, count: x.value })), total)}</p>`}</div></div>
     ${!chartData.length || total === 0 ? html`<div class="empty-state">No data.</div>` : html`
       <div class="chart-wrap-sm" ref=${wrap}>
-        <svg class="chart" width="100%" height="100%" viewBox="-110 -110 220 220">
+        <svg class="chart" aria-hidden="true" width="100%" height="100%" viewBox="-110 -110 220 220">
           ${slices.map((s) => {
             const on = s.x.apiId === d.open || (tip && tip.i === s.i && s.x.apiId !== '__other__');
             return html`<path d=${sector(55, on ? 86 : 80, s.a0, s.a1)} fill=${CHART_COLORS[s.i % CHART_COLORS.length]}
@@ -580,22 +625,22 @@ function DonutCard({ title, stats, deviceMode, dateRange, page }) {
         </svg>
         <div class="donut-total"><div class="donut-num">${fmtNum(total)}</div><div class="donut-lbl">Total</div></div>
         ${t && html`<div class="chart-tip" style=${{ left: Math.max(0, tip.mx - 150 < 0 ? tip.mx + 10 : tip.mx - 150), top: tip.my + 10 }}>
-          <span>${t.name} : ${fmtNum(t.value)} (${((t.value / total) * 100).toFixed(1)}%)</span>
+          <span>${t.name}: ${fmtNum(t.value)} (${((t.value / total) * 100).toFixed(1)}%)</span>
         </div>`}
       </div>
       <div class="legend-row">
         ${chartData.map((x, i) => {
           const other = x.apiId === '__other__', on = d.open === x.apiId;
-          return html`<span key=${i} ...${other ? {} : { onClick: () => drill(x), style: 'cursor:pointer', role: 'button', tabIndex: 0, onKeyDown: onKey(() => drill(x)) }}>
+          return html`<${other ? 'span' : 'button'} key=${i} ...${other ? {} : { onClick: () => drill(x), 'aria-expanded': on }}>
             <span class="legend-dot" style=${{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
             <span class="legend-name" style=${on ? 'font-weight:700;color:var(--text)' : undefined}>${x.name}</span>
             <span class="legend-num">${fmtNum(x.value)}</span>
             ${!other && html`<${Chevron} open=${on} style="margin-left:4px" />`}
-          </span>`;
+          </${other ? 'span' : 'button'}>`;
         })}
       </div>
       ${expandedItem && html`<${DetailPanel} tag="div" style="margin-top:8px" title=${`${expandedItem.name} breakdown`}
-        d=${d.rows} loading=${d.loading} cfg=${{}} />`}
+        d=${d.rows} loading=${d.loading} retry=${d.retry} cfg=${{}} />`}
     `}
   </div>`;
 }
@@ -680,21 +725,28 @@ function WorldMap({ data, total, highlightCountry }) {
 
 // Native <input type="date"> renders in the browser locale (often
 // mm/dd/yyyy), so take ISO yyyy-mm-dd as text and commit only valid dates.
-function DateField({ value, onChange, label, bad }) {
+// A half-typed date is not an error: the check runs when the person leaves the field, then live.
+function DateField({ id, value, onChange, label, error }) {
   const [draft, setDraft] = useState(value);
+  const [left, setLeft] = useState(false);
   useEffect(() => setDraft(value), [value]);
   const valid = (v) => ISO_DATE.test(v) && !isNaN(parseYMD(v)) && addDays(v, 0) === v;
-  return html`<input type="text" inputMode="numeric" placeholder="yyyy-mm-dd" maxLength="10" value=${draft}
-    aria-label=${label + ' (yyyy-mm-dd)'} aria-invalid=${bad || (draft !== '' && !valid(draft))}
-    onInput=${(e) => { const v = e.target.value; setDraft(v); if (valid(v)) onChange(v); }} />`;
+  const msg = left && !valid(draft) ? 'Write the date as 2026-12-31.' : valid(draft) ? error : '';
+  return html`<div class="field">
+    <label for=${id}>${label}</label>
+    <input id=${id} type="text" inputMode="text" autoComplete="off" placeholder="yyyy-mm-dd" value=${draft}
+      aria-invalid=${msg ? 'true' : undefined} aria-describedby=${msg ? id + '-e' : undefined} onBlur=${() => setLeft(true)}
+      onInput=${(e) => { const v = e.target.value.trim(); setDraft(v); if (valid(v)) { setLeft(false); onChange(v); } }} />
+    ${msg && html`<p class="field-err" id=${id + '-e'} role="alert">${msg}</p>`}
+  </div>`;
 }
 
 // A two-tile row whose code and data load when it comes into view.
-function LazyRow({ id, cls, part, ready, ...p }) {
+function LazyRow({ id, cls, part, ready, titles, ...p }) {
   const [ref, inView] = useInView();
   const sk = html`<${SkeletonCard} /><${SkeletonCard} />`;
   return html`<section id=${id} ref=${ref} class=${'grid ' + cls}>
-    ${inView && ready ? html`<${Lazy} name="year" part=${part} fallback=${sk} ...${p} />` : sk}
+    ${inView && ready ? html`<${Lazy} name="year" part=${part} titles=${titles} fallback=${sk} ...${p} />` : sk}
   </section>`;
 }
 
@@ -703,15 +755,22 @@ function LazyRow({ id, cls, part, ready, ...p }) {
 // ============================================================
 const PRESETS = [['today', 'Today'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d'], ['all', 'All'], ['custom', 'Custom']];
 const PRESET_LABEL = { today: 'today', '7d': 'last 7 days', '30d': 'last 30 days', '90d': 'last 90 days', all: 'all time', custom: 'selected range' };
+const PREV_LABEL = { today: 'the same time before', '7d': 'the 7 days before', '30d': 'the 30 days before', '90d': 'the 90 days before', custom: 'the period before' };
+
+// The address keeps the range (?range=30d, ?range=custom&from=…&to=…), so reload and bookmarks keep it too.
+function rangeFromUrl() {
+  const q = new URLSearchParams(location.search), r = q.get('range'), day = (k) => ISO_DATE.test(q.get(k) || '') && !isNaN(parseYMD(q.get(k))) ? q.get(k) : '';
+  return { preset: PRESETS.some(([v]) => v === r) ? r : '7d', from: day('from'), to: day('to') };
+}
+const urlRange = rangeFromUrl();
 
 function Dashboard() {
-  const [preset, setPreset] = useState('7d');
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
+  const [preset, setPreset] = useState(urlRange.preset);
+  const [customStart, setCustomStart] = useState(urlRange.from);
+  const [customEnd, setCustomEnd] = useState(urlRange.to);
   const [data, setData] = useState({});
   const [errors, setErrors] = useState({}); // per-key error map
   const [prevTotal, setPrevTotal] = useState(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [find, setFind] = useState(false); // false, 'tap' or 'key'
   const [recap, setRecap] = useState(false);
   const [focusPage, setFocusPage] = useState(null);
@@ -724,6 +783,18 @@ function Dashboard() {
 
   const dateRange = useMemo(() => getDateRange(preset, customStart, customEnd), [preset, customStart, customEnd, site]);
   const { start, end, days } = dateRange;
+  // Custom starts with the range on screen, so there is always a valid range to change.
+  const pickRange = (val) => {
+    if (val === 'custom' && !(customStart && customEnd)) { setCustomStart(dateRange.from); setCustomEnd(dateRange.to); }
+    setPreset(val);
+  };
+  useEffect(() => {
+    const u = new URL(location.href), q = u.searchParams;
+    for (const k of ['range', 'from', 'to']) q.delete(k);
+    if (preset !== '7d') q.set('range', preset);
+    if (preset === 'custom') { q.set('from', customStart); q.set('to', customEnd); }
+    if (u.href !== location.href) history.replaceState(history.state, '', u);
+  }, [preset, customStart, customEnd]);
   const group = pickGroup(days);
 
   // Single source of truth for the URL of each data key (tiers and retry).
@@ -818,14 +889,15 @@ function Dashboard() {
     return () => document.removeEventListener('keydown', slash);
   }, []);
 
-  // Click outside closes the menu.
-  const menuRef = useRef(null);
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [menuOpen]);
+  // The menu is a popover: the browser closes it with Escape or a press outside, and returns the focus.
+  const menuRef = useRef(null), moreRef = useRef(null);
+  const placeMenu = (e) => {
+    if (e.newState !== 'open') return;
+    const r = moreRef.current.getBoundingClientRect(), s = menuRef.current.style;
+    s.top = r.bottom + scrollY + 8 + 'px';
+    s.right = document.documentElement.clientWidth - r.right + 'px';
+  };
+  const fromMenu = (fn) => () => { menuRef.current.hidePopover(); fn(); };
 
   // Time series for the traffic chart from per-path stats. The API returns
   // { day, daily, hourly } per day; week and month buckets are summed here.
@@ -865,7 +937,10 @@ function Dashboard() {
   const kpi = (k, props) => ready(k) || failed(k) ? html`<${KPICard} ...${props} />` : html`<${SkeletonKPI} />`;
   const hitsDown = failed('hits');
 
+  const busy = progress.fired > progress.done;
+
   return html`<div class="container">
+    <a class="skip" href="#numbers">Skip to the numbers</a>
     <header class="topbar">
       <div class="topbar-brand">
         <img class="topbar-logo" src="assets/duck.svg" alt="" aria-hidden="true" />
@@ -876,98 +951,101 @@ function Dashboard() {
       </div>
 
       <div class="topbar-actions">
-        <div class="seg" role="tablist" aria-label="Date range">
+        <div class="seg" role="group" aria-label="Date range">
           ${PRESETS.map(([val, label]) => html`<button key=${val} class=${preset === val ? 'active' : ''}
-            onClick=${() => setPreset(val)} role="tab" aria-selected=${preset === val}>${label}</button>`)}
+            onClick=${() => pickRange(val)} aria-pressed=${preset === val}>${label}</button>`)}
         </div>
 
         ${preset === 'custom' && html`<div class="custom-range">
-          <${DateField} value=${customStart} onChange=${setCustomStart} label="Start date" bad=${badRange} />
-          <span class="sep">→</span>
-          <${DateField} value=${customEnd} onChange=${setCustomEnd} label="End date" />
-          ${badRange && html`<span class="sep" role="alert">Start is after end</span>`}
+          <${DateField} id="from" value=${customStart} onChange=${setCustomStart} label="Start date"
+            error=${badRange ? 'Choose a start before the end and not after today. The page shows the last 7 days.' : ''} />
+          <${DateField} id="to" value=${customEnd} onChange=${setCustomEnd} label="End date" />
         </div>`}
 
-        ${progress.fired > progress.done
-          ? html`<span class="freshness loading" title="Fetching from GoatCounter…">Loading ${progress.done + 1} of ${progress.fired}…</span>`
-          : lastUpdatedAt ? html`<span class="freshness" title=${new Date(lastUpdatedAt).toLocaleString()}>Updated ${relativeTime(lastUpdatedAt)}</span>` : null}
+        ${busy
+          ? html`<span class="freshness loading">Loading ${progress.done + 1} of ${progress.fired}…</span>`
+          : lastUpdatedAt ? html`<time class="freshness" datetime=${new Date(lastUpdatedAt).toISOString()} title=${new Date(lastUpdatedAt).toLocaleString()}>Updated ${relativeTime(lastUpdatedAt)}</time>` : null}
+        <span class="sr" role="status">${busy || !lastUpdatedAt ? '' : `Numbers loaded for ${rangeLabel}`}</span>
 
         <button class="btn-icon fab" onClick=${() => setFind('tap')} aria-haspopup="dialog" aria-label="Find: jump to a section or page" title="Find (/)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
         </button>
 
-        <div class="menu-wrap" ref=${menuRef}>
-          <button class="btn-icon" onClick=${() => setMenuOpen(o => !o)} aria-haspopup="true" aria-expanded=${menuOpen} aria-label="Settings">⚙</button>
-          ${menuOpen && html`<div class="menu" role="menu">
-            <button onClick=${() => { setMenuOpen(false); setRefreshTick(t => t + 1); }}>↻ Refresh data</button>
-            <button onClick=${() => { setMenuOpen(false); setRecap(true); }}>Share recap</button>
-          </div>`}
+        <div class="menu-wrap">
+          <button class="btn-icon more" ref=${moreRef} popovertarget="more-menu">More</button>
+          <div class="menu" id="more-menu" popover="auto" ref=${menuRef} onBeforeToggle=${placeMenu}>
+            <button onClick=${fromMenu(() => setRefreshTick(t => t + 1))}>Refresh data</button>
+            <button onClick=${fromMenu(() => setRecap(true))}>Share recap…</button>
+          </div>
         </div>
       </div>
       ${site && site.tz && site.gcTz && site.tz !== site.gcTz && html`<p class="tz-note">
         GoatCounter counts days in ${site.gcTz}; your place is ${site.tz}.${' '}
-        <a href=${GC_PREF} target="_blank" rel="noopener noreferrer">Change Timezone in GoatCounter preferences.</a>
+        <a href=${GC_PREF}>Change Timezone in GoatCounter preferences.</a>
       </p>`}
     </header>
 
-    ${failedKeys.length > 0 && html`<div class="error-banner" role="alert" style="margin-bottom:16px">
+    <main id="numbers" tabIndex="-1">
+    ${failedKeys.length > 0 && html`<div class="error-banner" role="alert">
       Some cards did not load: <strong>${failedKeys.map(k => KEY_LABELS[k]).join(', ')}</strong>.
       The data source may be slow. Try again in a moment.${' '}
-      <button class="retry-btn" onClick=${() => failedKeys.forEach(k => loadKey(k))}>↻ Retry all</button>
+      <button class="retry-btn" onClick=${() => failedKeys.forEach(k => loadKey(k))}>Retry all</button>
     </div>`}
 
-    <section class="grid grid-kpis" style="margin-bottom:20px">
+    <section class="grid grid-kpis">
       ${kpi('total', { label: 'Total visitors', value: failed('total') ? '—' : fmtNum(totalNum), trend: failed('total') ? null : trend,
-        sub: failed('total') ? errors.total : preset === 'all' ? 'all time' : `vs previous ${PRESET_LABEL[preset]}` })}
+        sub: failed('total') ? errors.total : preset === 'all' ? 'all time' : `vs ${PREV_LABEL[preset]}` })}
       ${kpi('hits', { label: 'Pageviews', value: hitsDown ? '—' : fmtNum(pageviewSum), sub: rangeLabel })}
-      ${kpi('hits', { label: 'Top page', value: hitsDown || !top ? '—' : top.path, sub: hitsDown ? '' : `${fmtNum(top ? top.count : 0)} hits`, isString: true })}
+      ${kpi('hits', { label: 'Top page', value: hitsDown || !top ? '—' : top.path, sub: hitsDown ? '' : plural(top ? top.count : 0, 'pageview'), isString: true })}
       ${kpi('hits', { label: 'Tracked paths', value: hitsDown ? '—' : fmtNum(hits.length), sub: 'distinct URLs in range' })}
     </section>
 
-    <section id="traffic" style="margin-bottom:20px">
-      ${slot('hits', 'Visitors over time', () => html`<${TrafficChart} series=${trafficSeries} group=${group} />`, html`<${SkeletonCard} h=${280} />`)}
+    <section id="traffic">
+      ${slot('hits', 'Visitors over time', () => html`<${TrafficChart} series=${trafficSeries} group=${group} live=${dateRange.to === ymdOf(new Date())} />`, html`<${SkeletonCard} h=${280} />`)}
     </section>
 
-    <section id="pages" class="grid grid-7-3" style="margin-bottom:20px">
+    <section id="pages" class="grid grid-7-3">
       ${slot('hits', 'Top pages', () => html`<${TopPagesCard} paths=${hits} total=${totalNum} dateRange=${dateRange} focus=${focusPage} />`)}
       ${slot('languages', 'Languages', () => html`<${TopListCard} title="Languages" stats=${data.languages.stats} />`)}
     </section>
 
-    <section id="devices" ref=${donutRowRef} class="grid grid-3" style="margin-bottom:20px">
+    <section id="devices" ref=${donutRowRef} class="grid grid-3">
       ${slot('browsers', 'Browsers', () => html`<${DonutCard} title="Browsers" stats=${data.browsers.stats} dateRange=${dateRange} page="browsers" />`)}
       ${slot('systems', 'Operating systems', () => html`<${DonutCard} title="Operating systems" stats=${data.systems.stats} dateRange=${dateRange} page="systems" />`)}
       ${slot('sizes', 'Devices', () => html`<${DonutCard} title="Devices" stats=${data.sizes.stats} deviceMode dateRange=${dateRange} page="sizes" />`)}
     </section>
 
-    <section id="countries" ref=${geoRowRef} style="margin-bottom:20px">
+    <section id="countries" ref=${geoRowRef}>
       ${slot('locations', 'Countries', () => html`<${TopListCard} title="Countries" stats=${data.locations.stats} dateRange=${dateRange} page="locations"
         prefix=${(x) => html`<span style="margin-right:8px;font-size:1rem">${flagFor(x.name, x.id)}</span>`}
         map=${{ data: data.locations.stats, total: totalNum }} />`)}
     </section>
 
-    <section id="campaigns" ref=${campaignsRef} style="margin-bottom:20px">
+    <section id="campaigns" ref=${campaignsRef}>
       ${ready('campaigns') && data.campaigns.stats?.length > 0 && html`<div class="grid">
         <${TopListCard} title="Campaigns" subtitle="Campaign parameters seen in traffic" stats=${data.campaigns.stats} dateRange=${dateRange} page="campaigns" />
       </div>`}
     </section>
 
-    <${LazyRow} id="busy" cls="grid-7-3" part="Busy" tick=${refreshTick} ready=${!!site} />
-    <${LazyRow} id="year" cls="grid-3-7" part="Year" tick=${refreshTick} ready=${!!site} />
+    <${LazyRow} id="busy" cls="grid-7-3" part="Busy" titles=${['Busy days', 'Busiest hour']} tick=${refreshTick} ready=${!!site} />
+    <${LazyRow} id="year" cls="grid-3-7" part="Year" titles=${['Best day', 'Your year']} tick=${refreshTick} ready=${!!site} />
+
+    </main>
 
     <footer class="footer">
-      Visitor stats for htunteza.com · GoatCounter's default dashboard: <a href="https://stats.htunteza.com" target="_blank" rel="noopener noreferrer">stats.htunteza.com</a>
+      Visitor stats for htunteza.com · GoatCounter's default dashboard: <a href="https://stats.htunteza.com">stats.htunteza.com</a>
       <br />
       Built with <span class="heart">♥</span> by${' '}
-      <a href="https://abhishekhsingh.github.io" target="_blank" rel="noopener noreferrer">Abhishekh Singh</a>
+      <a href="https://abhishekhsingh.github.io">Abhishekh Singh</a>
       ${' · '}
-      <a href="https://github.com/finerbrighterlighter/goatcounter-dashboard" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/finerbrighterlighter/goatcounter-dashboard">GitHub</a>
       ${' · '}
-      Powered by <a href="https://goatcounter.com" target="_blank" rel="noopener noreferrer">GoatCounter</a> API
+      Powered by <a href="https://goatcounter.com">GoatCounter</a> API
     </footer>
 
     ${find && html`<${Lazy} name="find" part="Find" typed=${find === 'key'} preset=${preset} rangeLabel=${rangeLabel}
       hits=${hits} langs=${data.languages?.stats?.length} camps=${data.campaigns?.stats?.length}
-      onRange=${setPreset} onPage=${(id) => setFocusPage({ id })} onRecap=${() => setRecap(true)} onClose=${() => setFind(false)} />`}
+      onRange=${pickRange} onPage=${(id) => setFocusPage({ id })} onRecap=${() => setRecap(true)} onClose=${() => setFind(false)} />`}
     ${recap && html`<${Lazy} name="recap" part="Recap" onClose=${() => setRecap(false)} />`}
   </div>`;
 }
@@ -975,5 +1053,5 @@ function Dashboard() {
 render(html`<${Dashboard} />`, document.getElementById('root'));
 
 // Shared with the modules that load on demand.
-export { PRESETS, html, fmtNum, fmtDay, fmtMonth, fmtWeekday, fmtRange, pad2, addDays, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange,
+export { PRESETS, html, fmtNum, plural, fmtDay, fmtMonth, fmtWeekday, fmtRange, pad2, addDays, parseYMD, getJSON, rangeQuery, getDateRange, getPreviousRange,
   monotonePath, useWidth, ErrCard, SkeletonCard };

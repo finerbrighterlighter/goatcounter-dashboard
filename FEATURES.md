@@ -20,8 +20,8 @@ As of 2026-12-19. Live at: https://analytics.htunteza.com (public, no login). Ru
 | ID | Feature (user words) | Where | Works when | Code |
 |---|---|---|---|---|
 | F01 | See visitors, pageviews, top page and tracked paths, with a trend against the period before | `/`, KPI row | Four tiles show numbers | `public/js/app.js` |
-| F02 | Pick the date range: Today, 7d, 30d, 90d, All or Custom | top bar | Tiles and charts change; a bad custom range marks the start field red | `public/js/app.js` |
-| F03 | See visitors over time as a chart | "Visitors over time" | Area chart shows | `public/js/app.js` |
+| F02 | Pick the date range: Today, 7d, 30d, 90d, All or Custom | top bar | Tiles and charts change; the address keeps the range; a wrong date shows an error under its field | `public/js/app.js` |
+| F03 | See visitors over time as a chart, with the busiest point in words and the numbers as a table | "Visitors over time" | Sentence and area chart show; "Show the numbers as a table" opens | `public/js/app.js` |
 | F04 | See top pages and click a page to see where its visitors came from | "Top pages", "Show all" | List shows; a click opens the referrers | `public/js/app.js`, `src/worker.js` (`/stats/refs/{id}`) |
 | F05 | See browsers, operating systems and devices, and click one for versions or sizes | donut row | Three donuts show; a click opens the details | `public/js/app.js` |
 | F06 | See countries on a world map and click a country for its regions | "Countries" | Map shades countries; list shows; a click opens regions | `public/js/app.js`, `public/assets/world-map.js` |
@@ -29,9 +29,9 @@ As of 2026-12-19. Live at: https://analytics.htunteza.com (public, no login). Ru
 | F08 | See campaigns, only when there are any | "Campaigns" | Table shows when campaign data exists | `public/js/app.js` |
 | F09 | See busy days of the last 30 days as a ridgeline, and the busiest hour | "Busy days", "Busiest hour" | Ridgeline and hour tile show | `public/js/year.js` |
 | F10 | See my year: best day, streaks, active days, and one calendar per month | "Best day", "Your year" | Tiles and month calendars show | `public/js/year.js` |
-| F11 | Find a section, range or page fast | search button in the top bar (phone: floating button bottom right), `/` key | Sheet opens; Esc closes it | `public/js/find.js` |
-| F12 | Make a square recap image of the last 30 days, and share or download it | gear menu or Find, "Share recap" | Card shows; "Share…" or "Download PNG" works | `public/js/recap.js` |
-| F13 | Load all cards again, or one failed card | gear "Refresh data", banner "Retry all", card "Retry" | Cards load again | `public/js/app.js` |
+| F11 | Find a section, range or page fast | search button in the top bar (phone: floating button bottom right), `/` key | Sheet opens; a search shows the number of results; Esc closes it | `public/js/find.js` |
+| F12 | Make a square recap image of the last 30 days, and share or download it | "More" menu or Find, "Share recap…" | Card shows; "Share…" or "Download PNG" works | `public/js/recap.js` |
+| F13 | Load all cards again, or one failed card | "More" menu "Refresh data", banner "Retry all", card "Retry" | Cards load again | `public/js/app.js` |
 | F14 | See how fresh the data is | top bar "Updated … ago" | Text shows an age | `public/js/app.js` |
 | F15 | See the page in light or dark, as my device is set | every page, no button | Page, charts and map change when the OS changes its scheme | `public/metro.css` |
 | F16 | See a note when the site time zone and the GoatCounter time zone differ | top bar line with link to GoatCounter preferences | Line shows only when they differ | `public/js/app.js`, `src/worker.js` (`/api/site`) |

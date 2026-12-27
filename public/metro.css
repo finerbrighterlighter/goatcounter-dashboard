@@ -16,7 +16,7 @@
 :root{
   color-scheme:light dark;
   --page:#FFFFFF; --quiet:#F2F2F2; --quiet-2:#E4E7ED;
-  --ink:#000000; --ink-title:#00205B; --ink-muted:#555555; --rule:#DDDDDD; --alert:#BA0C2F; --lift:#00205B;
+  --ink:#000000; --ink-title:#00205B; --ink-muted:#555555; --rule:#DDDDDD; --alert:#BA0C2F; --lift:#00205B; --edge:#6B7A99;
   --navy:#00205B; --on-navy:#FFFFFF; --navy-2:#1A3A75; --navy-rule:#5A6E96; --navy-alert:#FF8593;
   --yellow:#FFDC00; --on-yellow:#00205B; --yellow-2:#EBC800; --yellow-rule:#B39A00; --yellow-alert:#BA0C2F; --yellow-area:.6;
   /* chart data colours. Dark: every series, map tier and calendar level with visitors has 3:1 or more on its tile */
@@ -35,7 +35,7 @@
 @media screen and (prefers-color-scheme:dark){
   :root{
     --page:#0D121C; --quiet:#1A2231; --quiet-2:#263146;
-    --ink:#E4E9F2; --ink-title:#BFD0F2; --ink-muted:#A9B4C6; --rule:#36435C; --alert:#FF8593; --lift:#BFD0F2;
+    --ink:#E4E9F2; --ink-title:#BFD0F2; --ink-muted:#A9B4C6; --rule:#36435C; --alert:#FF8593; --lift:#BFD0F2; --edge:#6F83A8;
     --navy:#1D3F85; --on-navy:#F2F5FA; --navy-2:#173270; --navy-rule:#6F83A8; --navy-alert:#FFA3AD;
     --yellow:#E9C400; --yellow-2:#D9B700; --yellow-rule:#9A8100; --yellow-alert:#9C0A27; --yellow-area:.4;
     --bar:#E9C400; --bar-hover:#FFFFFF; --bar-area:#FFFFFF; --bar-area-op:.12;
@@ -53,13 +53,13 @@
 
 /* page, page-colour tile and quiet tile */
 :root,
-.container>section:nth-of-type(1)>:nth-child(2),
-.container>section:nth-of-type(4)>:nth-child(1),
-.container>section:nth-of-type(6) .card,
+main>section:nth-of-type(1)>:nth-child(2),
+main>section:nth-of-type(4)>:nth-child(1),
+main>section:nth-of-type(6) .card,
 #year>:nth-child(2),
-.container>section:nth-of-type(1)>:nth-child(3),
-.container>section:nth-of-type(3)>:nth-child(1),
-.container>section:nth-of-type(4)>:nth-child(3),
+main>section:nth-of-type(1)>:nth-child(3),
+main>section:nth-of-type(3)>:nth-child(1),
+main>section:nth-of-type(4)>:nth-child(3),
 #busy>:nth-child(1),
 .menu,dialog{
   --bg:var(--page); --bg-surface:var(--page); --bg-surface-2:var(--quiet); --border:var(--rule);
@@ -71,19 +71,19 @@
   --skeleton-base:var(--quiet);
 }
 /* quiet tile */
-.container>section:nth-of-type(1)>:nth-child(3),
-.container>section:nth-of-type(3)>:nth-child(1),
-.container>section:nth-of-type(4)>:nth-child(3),
+main>section:nth-of-type(1)>:nth-child(3),
+main>section:nth-of-type(3)>:nth-child(1),
+main>section:nth-of-type(4)>:nth-child(3),
 #busy>:nth-child(1){
   --bg:var(--quiet); --bg-surface:var(--quiet); --bg-surface-2:var(--quiet-2); --accent-dim:var(--quiet-2); --skeleton-base:var(--quiet-2);
 }
 /* menu and dialogs lie on top of everything */
 .menu,dialog{--bg:var(--quiet-2); --bg-surface:var(--quiet-2); --accent-dim:var(--page)}
 /* navy tile */
-.container>section:nth-of-type(1)>:nth-child(1),
-.container>section:nth-of-type(1)>:nth-child(4),
-.container>section:nth-of-type(3)>:nth-child(2),
-.container>section:nth-of-type(4)>:nth-child(2),
+main>section:nth-of-type(1)>:nth-child(1),
+main>section:nth-of-type(1)>:nth-child(4),
+main>section:nth-of-type(3)>:nth-child(2),
+main>section:nth-of-type(4)>:nth-child(2),
 #busy>:nth-child(2){
   --bg:var(--navy); --bg-surface:var(--navy); --bg-surface-2:var(--navy-2); --border:var(--navy-rule);
   --area:#FFFFFF; --area-op:.14;
@@ -94,8 +94,8 @@
   --skeleton-base:var(--navy-2);
 }
 /* yellow tile; also the top bar */
-.container>section:nth-of-type(2)>*,
-.container>section:nth-of-type(5)>*,
+main>section:nth-of-type(2)>*,
+main>section:nth-of-type(5)>*,
 #year>:nth-child(1),
 .topbar{
   --bg:var(--yellow); --bg-surface:var(--yellow); --bg-surface-2:var(--yellow-2); --border:var(--yellow-rule);
@@ -109,7 +109,7 @@
   --map-3:#00205B; --map-2:#3C5481; --map-1:var(--tier-1);
 }
 /* Countries: the map hover outline must show on yellow */
-.container>section:nth-of-type(5)>*{--accent-hover:var(--on-yellow)}
+main>section:nth-of-type(5)>*{--accent-hover:var(--on-yellow)}
 
 /* ---------- standing rule: square, flat, no motion ---------- */
 *,*::before,*::after{border-radius:0 !important;box-shadow:none !important;text-transform:none !important;transition:none !important}
@@ -131,14 +131,15 @@ body{color:var(--text);font:400 1rem/1.45 var(--sans);text-rendering:optimizeLeg
 button,input,select{font-family:var(--sans)}
 .kpi-value,.row-value,.row-pct,.legend-num,.map-tooltip .tt-stats,.freshness,.topbar-site,.chart text,
 .custom-range input,.donut-num{font-family:var(--mono) !important;font-variant-numeric:tabular-nums lining-nums}
-h1,h3{font-weight:700;letter-spacing:0;line-height:var(--title-lh)}
+h1,h2,h3{font-weight:700;letter-spacing:0;line-height:var(--title-lh)}
 ::selection{background:var(--yellow);color:var(--on-yellow)}
 a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
 a:hover{color:inherit;text-decoration-thickness:2px}
 
 /* ---------- board: full bleed, tiles touch ---------- */
 .container{max-width:none;margin:0;padding:0}
-.container>section,.container>.error-banner{margin:0 !important}
+main{outline:0}
+main>section,main>.error-banner{margin:0 !important}
 .grid{gap:0}
 .grid>*{min-width:0}
 .grid-7-3{align-items:stretch}
@@ -146,10 +147,12 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 .card-hover:hover{border:0;transform:none}
 .card-header{margin-bottom:1rem}
 .card-title{font-size:1.25rem;font-weight:700;line-height:var(--title-lh);letter-spacing:0;color:var(--title)}
+.finding{margin:4px 0 0;font-size:18px;line-height:1.45;color:var(--text);max-width:75ch}
+.finding+.card-subtitle{margin-top:4px}
 .card-subtitle{font-size:var(--meta);color:var(--text-secondary)}
 /* edge tiles keep clear of notches */
-.container>section>.card,.container>section>.grid>:first-child,.container>section .grid>:first-child{padding-left:max(var(--pad),env(safe-area-inset-left))}
-.container>section>.card,.container>section>.grid>:last-child,.container>section .grid>:last-child{padding-right:max(var(--pad),env(safe-area-inset-right))}
+main>section>.card,main>section>.grid>:first-child,main>section .grid>:first-child{padding-left:max(var(--pad),env(safe-area-inset-left))}
+main>section>.card,main>section>.grid>:last-child,main>section .grid>:last-child{padding-right:max(var(--pad),env(safe-area-inset-right))}
 
 /* tablet (761-1024 px): KPIs 2x2; Devices spans the donut row (no hole) */
 @media (max-width:1024px){
@@ -166,7 +169,7 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 
 /* ---------- top bar: the yellow band ---------- */
 /* controls on yellow keep a light fill and navy text in light and dark: a dark fill hides the navy shadow */
-.container>section:nth-of-type(2)>* .retry-btn,.container>section:nth-of-type(5)>* .retry-btn,#year>:nth-child(1) .retry-btn,
+main>section:nth-of-type(2)>* .retry-btn,main>section:nth-of-type(5)>* .retry-btn,#year>:nth-child(1) .retry-btn,
 .topbar :is(.seg,.btn-icon,.custom-range){--page:var(--on-navy);--ink-title:var(--on-yellow);--quiet-2:#E4E7ED}
 .topbar{background:var(--yellow);color:var(--text);margin:0;gap:.25rem 1.5rem;
   padding:max(.5rem,env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) .5rem max(var(--pad),env(safe-area-inset-left))}
@@ -179,16 +182,20 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 .seg button:hover{color:var(--ink-title);background:var(--page);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em}
 .seg button.active{background:var(--navy);color:var(--on-navy);font-weight:700;text-decoration:none}
 .btn-icon{width:auto;min-width:44px;height:auto;min-height:40px;padding:0 .7rem;background:var(--page);border:1px solid var(--raised);color:var(--ink-title);font-size:1.1rem}
+.btn-icon.more{font-size:.95rem;padding:0 16px}
 .btn-icon:hover{color:var(--ink-title);background:var(--quiet-2);border-color:var(--raised)}
 .freshness{color:var(--text-secondary);font-size:var(--meta);padding:0}
 .freshness.loading{color:var(--text)}
 .tz-note{flex:1 1 100%;margin:0;font-size:var(--meta);color:var(--text)}
 .freshness.loading::before{border-radius:50% !important;background:var(--text)}
+.custom-range{align-items:flex-start;gap:12px}
+.field{display:grid;gap:4px}
+.field label{font-size:var(--meta);font-weight:700;color:var(--on-yellow)}
 .custom-range input{background:var(--page);color:var(--ink-title);border:1px solid var(--raised);min-height:40px;font-size:1rem}
-.custom-range input[aria-invalid="true"]{border:2px solid var(--alert)}
-.custom-range .sep{color:var(--text);font-size:var(--meta)}
-.menu{background:var(--bg-surface);color:var(--text);border:1px solid var(--text) !important;min-width:12rem}
-.menu button{min-height:44px;color:var(--text);font-size:1rem}
+.custom-range input[aria-invalid="true"]{border:2px solid var(--yellow-alert)}
+.field-err{margin:4px 0 0;max-width:36ch;font-size:var(--meta);font-weight:700;color:var(--yellow-alert)}
+.menu{inset:auto;margin:0;padding:0;background:var(--bg-surface);color:var(--text);border:1px solid var(--edge) !important;min-width:12rem}
+.menu button{min-height:44px;padding:0 16px;color:var(--text);font-size:1rem}
 .menu button:hover{background:var(--accent-dim)}
 @media (max-width:760px){
   .topbar{align-items:flex-start}
@@ -204,13 +211,13 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 .card-error-row>span{color:var(--danger);font-weight:700}
 .retry-btn{background:var(--page);border:1px solid var(--raised);padding:0 .9rem;min-height:40px;color:var(--ink-title);font-size:var(--meta);font-weight:700;text-decoration:none}
 .retry-btn:hover{background:var(--page);border-color:var(--raised);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em}
-.error-banner .retry-btn{margin:.5rem 0 var(--raised-d) var(--raised-d)}
+.error-banner .retry-btn{display:flex;margin:12px 0 var(--raised-d) var(--raised-d)}
 .empty-state{color:var(--text-muted)}
 
 /* ---------- KPI tiles ---------- */
 .kpi-label{font-size:.95rem;font-weight:700;letter-spacing:0;color:var(--title)}
 .kpi-value{font-size:clamp(2rem,3.4vw,3rem);font-weight:700;letter-spacing:0;line-height:var(--tile-lh);color:var(--title);word-break:normal;overflow-wrap:anywhere}
-.kpi-value.string{font:700 1.15rem/1.35 var(--sans) !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.kpi-value.string{font:700 1.15rem/1.35 var(--sans) !important;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .kpi-trend{background:none !important;padding:0;font-size:.9rem;font-weight:700}
 .kpi-trend.up{color:var(--success)}
 .kpi-trend.down{color:var(--text)}
@@ -222,6 +229,10 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 .row-item.clickable{margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px}
 .row-item.clickable:hover{background:var(--accent-dim)}
 .row-name{color:var(--text);font-size:.92rem}
+/* the name is the button; its ::after makes the whole row react */
+.row-item.clickable{padding-top:0;padding-bottom:0}
+.row-btn{min-height:44px;padding:0;text-align:left}
+.row-btn::after{content:"";position:absolute;inset:0}
 .row-name .muted,.row-chevron{color:var(--text-muted)}
 .row-chevron.open{color:var(--text)}
 .row-value{color:var(--text)}
@@ -234,6 +245,7 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 .show-more{min-height:40px;padding:0 .9rem;margin:1rem 0 var(--raised-d) var(--raised-d);background:var(--page);border:1px solid var(--raised);color:var(--ink-title);font-size:var(--meta);font-weight:700;text-decoration:none}
 .show-more:hover{background:var(--page);color:var(--ink-title);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em}
 .ref-panel{background:var(--accent-dim);border-left:3px solid var(--accent);padding:.6rem .8rem}
+.ref-panel .retry-btn{margin:12px 0 var(--raised-d) var(--raised-d)}
 .ref-panel-title{letter-spacing:0;font-weight:700;color:var(--text)}
 .ref-list li{border-bottom-color:var(--border)}
 .ref-list .ref-name{color:var(--text)}
@@ -247,7 +259,26 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 .chart-tip b{font-weight:700}
 .donut-num{line-height:var(--tile-lh);color:var(--title)}
 .donut-lbl{font-size:var(--meta);letter-spacing:0}
-.legend-row{color:var(--text-secondary);font-size:.88rem}
+.legend-row{color:var(--text-secondary);font-size:.88rem;gap:4px 24px}
+.legend-row button{min-height:40px;padding:0;color:inherit}
+/* the chart in numbers */
+.values{margin-top:16px}
+.values summary{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--title);cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.values summary::before{content:"▸";margin-right:8px;display:inline-block}
+.values[open] summary::before{content:"▾"}
+.values table{border-collapse:collapse;min-width:min(320px,100%);font-size:var(--meta)}
+.values :is(th,td){padding:8px 12px;text-align:left;font-weight:400;border-bottom:1px solid var(--border)}
+.values thead th{font-weight:700}
+.values :is(td,th:last-child:not(:first-child)){text-align:right}
+.values td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+/* wide screens: the country list sits beside the map, so a name and its number stay close */
+@media (min-width:1025px){
+  .with-map{display:grid;grid-template-columns:3fr 2fr;column-gap:48px;align-items:start;align-content:start;grid-template-rows:auto auto 1fr}
+  .with-map .card-header{grid-column:1/-1}
+  .with-map .world-map-wrap{grid-row:2/4;margin:0}
+  .with-map>:is(.row-list,.empty-state){grid-column:2;grid-row:2}
+  .with-map>.show-more{grid-column:2;grid-row:3}
+}
 .legend-dot{width:10px;height:10px}
 .legend-name{color:var(--text)}
 .legend-num{color:var(--text-muted)}
@@ -274,8 +305,8 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 .facts span{font-size:var(--meta);color:var(--text-secondary)}
 .months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem .9rem}
 @media (min-width:761px){.months{grid-template-columns:repeat(5,minmax(0,1fr))}}
-.month h4{color:var(--title);margin:0 0 .25rem;font-size:var(--meta);font-weight:700;line-height:var(--title-lh);display:flex;justify-content:space-between}
-.month h4 span{font:400 var(--meta) var(--mono);color:var(--text-secondary)}
+.month h3{color:var(--title);margin:0 0 .25rem;font-size:var(--meta);font-weight:700;line-height:var(--title-lh);display:flex;justify-content:space-between}
+.month h3 span{font:400 var(--meta) var(--mono);color:var(--text-secondary)}
 .month svg{width:100%;height:auto;display:block}
 .prelaunch{grid-column:1/-1;margin:0;font-size:var(--meta);color:var(--text-secondary);border-left:3px solid var(--border);padding-left:.6rem}
 .l0{fill:var(--c0)}.l1{fill:var(--c1)}.l2{fill:var(--c2)}.l3{fill:var(--c3)}.l4{fill:var(--c4)}
@@ -300,15 +331,22 @@ a:hover{color:inherit;text-decoration-thickness:2px}
 }
 @media (max-width:760px) and (prefers-color-scheme:dark){.fab{--raised:#BFD0F2}}
 html:has(dialog[open]){overflow:hidden}
-dialog{padding:0;border:2px solid var(--raised);background:var(--bg-surface);color:var(--text);width:100%;max-width:760px}
-dialog::backdrop{background:rgba(0,32,91,.93)}
-@media (prefers-color-scheme:dark){dialog::backdrop{background:rgba(13,18,28,.93)}}
+dialog{padding:0;border:2px solid var(--title);background:var(--bg-surface);color:var(--text);width:100%;max-width:760px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
 @media (min-width:761px){dialog.find{margin:48px auto auto}}
 @media (max-width:760px){dialog.find{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0}}
 .dlg-head{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding-left:1rem;border-bottom:2px solid var(--raised)}
 .dlg-head h2{color:var(--title);margin:0;font-size:1.1rem;font-weight:700;line-height:var(--title-lh)}
 .dlg-head button{min-width:56px;min-height:56px;font-size:1.2rem;color:var(--text)}
-.find input{display:block;width:calc(100% - 2rem - var(--raised-d));min-height:48px;margin:1rem 1rem 1rem calc(1rem + var(--raised-d));border:1px solid var(--raised);background:var(--page);padding:0 1rem;font-size:1.05rem}
+.find-field{padding:16px;display:grid;gap:4px}
+.find-field label{font-weight:700;color:var(--text)}
+.find-field input{width:100%;min-height:48px;border:1px solid var(--edge);background:var(--page);padding:0 16px;font-size:1.05rem}
+.find-field input:hover{border-color:var(--title)}
+.find-field p{margin:0;font-size:var(--meta);color:var(--text-secondary)}
+.find-field p:empty{display:none}
+.find-none{padding:0 16px 24px}
+.find-none p{margin:0 0 16px}
+.find-none .retry-btn{margin-left:var(--raised-d)}
 .find-range{display:flex}
 .find-range button{flex:1;min-height:48px;font-weight:700;color:var(--title);background:var(--page);border-right:1px solid var(--raised)}
 .find-range [aria-pressed="true"]{background:var(--navy);color:var(--on-navy)}
@@ -331,13 +369,23 @@ dialog::backdrop{background:rgba(0,32,91,.93)}
 /* ---------- recap (js/recap.js) ---------- */
 dialog.recap{max-width:min(620px,calc(100% - 2rem))}
 .recap-body{padding:var(--pad)}
+.recap canvas[hidden]{display:none !important}
 .recap canvas{display:block;width:100%;height:auto;border:1px solid var(--border)}
 .recap-acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:1rem;padding:0 0 var(--raised-d) var(--raised-d)}
 .recap-acts button{flex:1 1 140px;min-height:48px;font-weight:700;border:1px solid var(--raised);background:var(--page);color:var(--title)}
 /* the first action is the main button: Share, or Download where the browser cannot share files */
 .recap-acts button:first-child{background:var(--yellow);color:var(--on-yellow);border-color:var(--on-yellow)}
-.recap-acts button:disabled{opacity:.5;cursor:default}
-.recap-note{margin:.8rem 0 0;font-size:var(--meta);color:var(--text-secondary)}
+.recap-acts button:disabled{background:var(--quiet-2);color:var(--ink-muted);border-color:var(--edge);box-shadow:none !important;cursor:default}
+.recap-wait{margin:0}
+.recap-note{margin:16px 0 0;font-size:var(--meta);color:var(--text-secondary)}
+
+/* ---------- a part that did not load ---------- */
+dialog.ask{max-width:min(480px,calc(100% - 2rem));padding:var(--pad)}
+.ask h2{margin:0 0 16px;font-size:1.25rem;color:var(--title)}
+.ask p{margin:0 0 24px}
+.acts{display:flex;gap:12px;padding:0 0 var(--raised-d) var(--raised-d)}
+.acts button{min-height:44px;padding:0 16px;font-weight:700;border:1px solid var(--raised);background:var(--page);color:var(--title)}
+.acts .main{background:var(--yellow);color:var(--on-yellow);border-color:var(--on-yellow)}
 
 /* ---------- skeletons: flat blocks, no shimmer ---------- */
 .sk{background:var(--skeleton-base);background-image:none}
@@ -358,8 +406,9 @@ input::placeholder{color:var(--ink-muted);opacity:1}
  * 4 px below and to the left (chips 3 px), in the text colour of its ground (--raised, set per tile).
  * On or pressed, it moves into its shadow. Tiles, charts, the map and the Find section tiles stay
  * square and flat. The !important beats the standing square/flat rule above. */
-:is(.btn-icon,.custom-range input,.retry-btn,.show-more,.fab,.find input,.find-recap,.recap-acts button,.dlg-head button){
+:is(.btn-icon,.retry-btn,.show-more,.fab,.find-recap,.recap-acts button,.acts button,.dlg-head button){
   border-radius:var(--r-ctl) !important;box-shadow:calc(-1 * var(--raised-d)) var(--raised-d) 0 var(--raised) !important}
+input{border-radius:var(--r-ctl) !important}
 .seg button{border-radius:var(--r-ctl) !important;box-shadow:calc(-1 * var(--raised-d-s)) var(--raised-d-s) 0 var(--raised) !important}
 /* the Find range row is one segmented control: corners on the group, the buttons inside stay square */
 .find-range{margin:0 1rem 1rem;border:1px solid var(--raised);border-radius:var(--r-ctl) !important;overflow:hidden}
@@ -367,17 +416,19 @@ input::placeholder{color:var(--ink-muted);opacity:1}
 .dlg-head button{min-width:44px;min-height:44px;margin:0 .75rem var(--raised-d) 0;background:var(--page);border:1px solid var(--raised);color:var(--title)}
 .dlg-head{padding-block:.5rem}
 /* on, or pressed: the control moves into its shadow */
-:is(.btn-icon,.retry-btn,.show-more,.fab,.find-recap,.recap-acts button,.dlg-head button):active:not(:disabled),
-.btn-icon[aria-expanded="true"]{transform:translate(calc(-1 * var(--raised-d)),var(--raised-d));box-shadow:none !important}
+:is(.btn-icon,.retry-btn,.show-more,.fab,.find-recap,.recap-acts button,.acts button,.dlg-head button):active:not(:disabled),
+.menu-wrap:has(:popover-open) .btn-icon{transform:translate(calc(-1 * var(--raised-d)),var(--raised-d));box-shadow:none !important}
 .seg button:active,.seg button.active{transform:translate(calc(-1 * var(--raised-d-s)),var(--raised-d-s));box-shadow:none !important}
 /* 40 px tall, 44 px on touch screens */
 @media (pointer:coarse){
-  :is(.seg button,.btn-icon,.custom-range input,.retry-btn,.show-more,.row-item.clickable){min-height:44px}
+  :is(.seg button,.btn-icon,.custom-range input,.retry-btn,.show-more){min-height:44px}
   .legend-row{row-gap:0}
-  .legend-row [role=button]{display:inline-flex;align-items:center;min-height:44px}
+  .legend-row button{min-height:44px}
 }
 /* focus: navy ring with a yellow outer ring; on navy a yellow ring. It replaces the raised shadow */
 :is(button,input,select,a,[tabindex]):is(button,input,select,a,[tabindex],.fab):focus-visible{outline:3px solid var(--ring);outline-offset:0;box-shadow:0 0 0 6px var(--ring-out) !important}
+.row-item .row-name.row-btn:focus-visible{outline:0;box-shadow:none !important}
+.row-btn:focus-visible::after{outline:3px solid var(--ring);outline-offset:-3px}
 /* buttons that touch their neighbours: one ring inside the button */
 .find-range button,.find .l{--ring:var(--lift)}
 .find-range [aria-pressed="true"]{--ring:var(--yellow)}
@@ -385,4 +436,21 @@ input::placeholder{color:var(--ink-muted);opacity:1}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+}
+
+/* ---------- words for screen readers only, and the skip link ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:16px;top:-100px;z-index:100;padding:12px 16px;background:var(--page);color:var(--ink-title);font-weight:700}
+.skip:focus{top:8px}
+
+/* ---------- Windows high contrast: fills and shadows go away there ---------- */
+@media (forced-colors:active){
+  [aria-pressed="true"]{forced-color-adjust:none;background:Highlight !important;color:HighlightText !important;border-color:Highlight}
+  :focus-visible,.row-btn:focus-visible::after{outline:3px solid CanvasText !important;outline-offset:2px}
+  .row-btn:focus-visible::after{outline-offset:-3px}
+  /* charts keep their colours on the fill of their own tile */
+  .chart-wrap,.chart-wrap-sm,.world-map-wrap,.ridge,.months svg{forced-color-adjust:none;background:var(--bg-surface)}
+  .legend-dot{forced-color-adjust:none;border:1px solid CanvasText}
+  .row-bar{background:CanvasText}
+  .find-tiles button,.find li button{border:1px solid ButtonBorder}
 }
